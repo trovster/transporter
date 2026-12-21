@@ -1,0 +1,7 @@
+{
+  "name": "transporter",
+  "description": "Get every car on board.",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module"
+}
