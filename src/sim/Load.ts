@@ -63,14 +63,13 @@ export class Load {
     return true
   }
 
-  /** Sends every car back to its bay. */
+  get loaded() { return this.cars.some(c => c.deck) }
+  /** Sends every car back to its bay and starts again, for a star. */
   unload() {
-    if (!this.cars.some(c => c.deck)) return false
     for (const car of this.cars) car.reset()
     this.active = null
     this.rig.set(START)
     this.unloads++
-    return true
   }
 
   step(dt: number, { drive, levers }: Controls) {

@@ -1,4 +1,4 @@
-// Regenerates the brand artwork in public/assets/ from the running game: node scripts/artwork.mjs [URL]
+// Regenerates the artwork in public/assets/ from brand/*.svg and the running game: node scripts/artwork.mjs [URL]
 // (npm run artwork). Needs `npm run dev` running (default http://127.0.0.1:5173/), Chrome or Playwright's headless Chromium,
 // and Python with Pillow (scripts/artwork.py finishes the job). See docs/artwork.md.
 import { spawn, spawnSync } from 'node:child_process'
@@ -9,7 +9,7 @@ import { join, resolve } from 'node:path'
 const ROOT = resolve(import.meta.dirname, '..')
 const URL_ = process.argv[2] ?? process.env.ARTWORK_URL ?? 'http://127.0.0.1:5173/'
 const RAW = join(ROOT, 'node_modules/.cache/artwork')
-const BG = '#192e2c'
+const BG = '#16202c'
 const cache = join(homedir(), 'Library/Caches/ms-playwright')
 const BIN = [process.env.CHROME_BIN, ...(existsSync(cache) ? readdirSync(cache).filter(d => d.startsWith('chromium_headless_shell-')).map(d => join(cache, d, 'chrome-headless-shell-mac-arm64/chrome-headless-shell')) : []), '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'].find(p => p && existsSync(p))
 if (!BIN) throw new Error('No Chrome found: set CHROME_BIN')
@@ -47,50 +47,34 @@ const open = async (url, width, height, transparent = false) => {
 const shot = async (file) => writeFileSync(file, Buffer.from((await send('Page.captureScreenshot', { format: 'png', fromSurface: true })).data, 'base64'))
 await send('Runtime.enable'); await send('Page.enable')
 
-// 1. Icons: the peak on the brand background, square and full-bleed (iOS and Android apply their own corner masks).
-const peak = readFileSync(join(ROOT, 'src/peak.svg'), 'utf8')
-for (const [file, size, fill] of [['favicon-32', 32, .86], ['apple-touch-icon', 180, .68], ['icon-192', 192, .68], ['icon-512', 512, .68]]) {
-  const html = `<body style="margin:0;background:${BG};display:grid;place-items:center;height:100vh"><div style="width:${fill * 100}%">${peak.replace('<svg ', '<svg style="display:block;width:100%" ')}</div>`
-  await open('data:text/html;base64,' + Buffer.from(html).toString('base64'), size, size)
+const svg = (name) => readFileSync(join(ROOT, 'brand', `${name}.svg`), 'utf8')
+const page = (body, background = BG) => 'data:text/html;base64,' + Buffer.from(`<!doctype html><meta charset="utf-8"><body style="margin:0;background:${background};display:grid;place-items:center;height:100vh;overflow:hidden">${body}`).toString('base64')
+
+// 1. Icons: the mark on the brand background, square and full-bleed (iOS and Android apply their own corner masks).
+for (const [file, size, fill] of [['favicon-32', 32, 1], ['apple-touch-icon', 180, 0.86], ['icon-192', 192, 0.86], ['icon-512', 512, 0.86]]) {
+  await open(page(`<div style="width:${fill * 100}%">${svg('mark').replace('<svg ', '<svg style="display:block;width:100%" ')}</div>`), size, size)
   await shot(join(ROOT, 'public/assets/ui', `${file}.png`))
 }
 
-const waitForGame = () => run(`new Promise((res, rej) => {
+// 2. Logo: with and without the tagline (the splash draws its loading bar there), and where that tagline sits.
+const [, , W, H] = svg('logo').match(/viewBox="([^"]+)"/)[1].split(' ').map(Number)
+for (const name of ['logo', 'logo-blank']) {
+  await open(page(svg(name).replace('<svg ', `<svg width="${W}" height="${H}" `), 'transparent'), W, H, true)
+  await shot(join(RAW, `${name}.png`))
+  if (name === 'logo') writeFileSync(join(RAW, 'logo.json'), JSON.stringify({ W, H, ...await run(`(({ x, y, width, height }) => ({ x, y, width, height }))(document.querySelector('.tagline').getBoundingClientRect())`) }))
+}
+
+// 3. Social card: the title scene, supersampled.
+await open(URL_, 2400, 1260)
+await run(`new Promise((res, rej) => {
   const t0 = Date.now()
-  const tick = () => document.querySelector('.start-button:enabled') && !document.getElementById('splash')
-    ? res() : Date.now() - t0 > 90000 ? rej(new Error('game did not load')) : setTimeout(tick, 150)
+  const tick = () => document.querySelector('.ui') && !document.getElementById('splash') ? setTimeout(res, 600)
+    : Date.now() - t0 > 60000 ? rej(new Error('game did not load')) : setTimeout(tick, 150)
   tick()
 })`)
-
-// 2. Logo: the real start-screen lockup, rendered large and transparent, with and without the tagline (the splash draws its loading bar there).
-await open(URL_, 1800, 1300, true)
-await waitForGame()
-const geometry = await run(`(() => {
-  const $ = (s) => document.querySelector(s)
-  $('#splash')?.remove(); $('canvas').style.display = 'none'
-  for (const s of ['.intro-actions', '.loading-status', '.toolbar']) $(s).style.display = 'none'
-  for (const e of [document.documentElement, document.body, $('#app')]) e.style.background = 'transparent'
-  $('.start-overlay').style.background = 'none'
-  Object.assign($('.intro').style, { margin: '70px 0 0 90px', transform: 'none' }); $('.intro').style.setProperty('--f', '220px')
-  const lockup = $('.lockup'), tag = $('.lockup p'); lockup.style.transform = 'none'
-  const l = lockup.getBoundingClientRect(), t = tag.getBoundingClientRect()
-  const g = { ox: l.left, oy: l.bottom, w: l.width, h: l.height, tl: t.left - l.left, tt: t.top - l.top, th: t.height, f: 220 }
-  lockup.style.transform = ''
-  return g
-})()`)
-await sleep(300)
-await shot(join(RAW, 'logo.png'))
-await run(`document.querySelector('.lockup p').style.visibility = 'hidden'`)
-await sleep(100)
-await shot(join(RAW, 'logo-blank.png'))
-writeFileSync(join(RAW, 'logo.json'), JSON.stringify(geometry))
-
-// 3. Social card from the title scene, including the GLB buggy.
-await open(URL_, 2400, 1260)
-await waitForGame()
-await run(`document.querySelectorAll('.intro-actions, .loading-status, .toolbar').forEach(el => el.hidden = true)`)
-await sleep(150)
-await shot(join(RAW, 'og-background.png'))
+await run(`document.querySelectorAll('.title .actions, .tools').forEach(el => el.remove()); document.querySelector('.title img').style.width = '1060px'`)
+await sleep(400)
+await shot(join(RAW, 'og.png'))
 ws.close(); chrome.kill('SIGKILL')
 
 const py = spawnSync('python3', [join(ROOT, 'scripts/artwork.py')], { stdio: 'inherit' })

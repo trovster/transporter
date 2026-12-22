@@ -190,12 +190,13 @@ test('load: the height is the highest point of any deck or loaded car', () => {
 })
 test('load: stars drop for bumps and for unloading, once each', () => {
   const load = new Load(['hatch'], 4.6)
-  assert(!load.unload(), 'nothing to unload yet')
+  assert(!load.loaded)
   assert.equal(load.stars, 3)
   load.bumps = 4
   assert.equal(load.stars, 2)
   park(load, 0, 'lower', RIG.length)
-  assert(load.unload())
+  assert(load.loaded)
+  load.unload()
   assert.equal(load.cars[0].deck, null)
   assert.equal(load.stars, 1)
 })

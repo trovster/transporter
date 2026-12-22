@@ -1,0 +1,137 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 1184 686" role="img" aria-label="Transporter" stroke-linejoin="round">
+  <defs>
+    <!-- Miniature road wheels, shared by the four cars -->
+    <g id="tyre">
+      <circle r="21" fill="#16202c"/>
+      <circle r="12" fill="#f7f3e6"/>
+      <circle r="5" fill="#8d99a6"/>
+    </g>
+    <g id="wheel">
+      <circle r="45" fill="#16202c"/>
+      <circle r="36" fill="none" stroke="#8d99a6" stroke-width="4"/>
+      <circle r="25" fill="#f7f3e6"/>
+      <path fill="#8d99a6" d="M-20 15 20-15A25 25 0 0 1-20 15"/>
+      <circle r="11" fill="#16202c"/>
+    </g>
+    <g id="pivot">
+      <circle r="12" fill="#16202c"/>
+      <circle r="6" fill="#f7f3e6"/>
+    </g>
+    <!-- Anton Regular -->
+    <path id="word" d="M21.43 180.43V34.65H0V0H78.94V34.65H57.51V180.43Z
+      M91.85 180.43V0H147.21Q161.05 0 168.13 6.3Q175.2 12.61 177.61 23.94Q180.02 35.27 180.02 50.54Q180.02 65.3 176.28 74.12Q172.53 82.93 162.18 86.32Q170.69 88.06 174.12 94.78Q177.56 101.49 177.56 112.15V180.43H141.98V109.79Q141.98 101.9 138.75 100Q135.53 98.11 128.35 98.11V180.43ZM128.55 66.84H137.27Q144.75 66.84 144.75 50.54Q144.75 39.98 143.11 36.7Q141.47 33.42 136.96 33.42H128.55Z
+      M189.86 180.43 207.29 0H268.49L285.61 180.43H251.47L248.91 151.31H227.17L224.92 180.43ZM229.74 122.51H246.14L238.25 30.75H236.61Z
+      M299.55 180.43V0H336.66L353.27 86.42V0H388.12V180.43H352.86L334.82 90.21V180.43Z
+      M449.84 182.07Q425.13 182.07 414.21 169.77Q403.3 157.46 403.3 130.6V112.97H438.97V135.53Q438.97 141.78 440.87 145.32Q442.76 148.85 447.48 148.85Q452.4 148.85 454.3 145.98Q456.19 143.11 456.19 136.55Q456.19 128.25 454.55 122.66Q452.91 117.07 448.86 112Q444.81 106.92 437.64 100.16L421.44 84.78Q403.3 67.66 403.3 45.62Q403.3 22.55 414.01 10.46Q424.72 -1.64 445.02 -1.64Q469.83 -1.64 480.23 11.58Q490.64 24.81 490.64 51.77H453.94V39.37Q453.94 35.68 451.84 33.63Q449.74 31.57 446.15 31.57Q441.84 31.57 439.84 33.98Q437.84 36.39 437.84 40.19Q437.84 43.98 439.89 48.39Q441.94 52.8 447.99 58.54L468.8 78.53Q475.06 84.47 480.28 91.08Q485.51 97.7 488.69 106.46Q491.87 115.23 491.87 127.84Q491.87 153.26 482.49 167.66Q473.11 182.07 449.84 182.07Z
+      M506.73 180.43V0H554.4Q569.37 0 578.14 6.66Q586.9 13.33 590.69 25.63Q594.49 37.93 594.49 54.95Q594.49 71.35 591.31 83.5Q588.13 95.65 579.98 102.31Q571.83 108.97 556.86 108.97H542.2V180.43ZM542.2 76.58H544.25Q554.3 76.58 556.56 70.94Q558.81 65.3 558.81 54.33Q558.81 44.08 556.61 38.49Q554.4 32.91 546.2 32.91H542.2Z
+      M651.79 182.07Q630.16 182.07 618.73 169Q607.3 155.93 607.3 131.22V45.52Q607.3 22.35 618.63 10.35Q629.96 -1.64 651.79 -1.64Q673.63 -1.64 684.96 10.35Q696.28 22.35 696.28 45.52V131.22Q696.28 155.93 684.85 169Q673.42 182.07 651.79 182.07ZM652.1 148.85Q660.3 148.85 660.3 132.96V44.9Q660.3 31.57 652.31 31.57Q643.28 31.57 643.28 45.21V133.17Q643.28 141.57 645.33 145.21Q647.38 148.85 652.1 148.85Z
+      M713.71 180.43V0H769.07Q782.91 0 789.98 6.3Q797.06 12.61 799.47 23.94Q801.88 35.27 801.88 50.54Q801.88 65.3 798.13 74.12Q794.39 82.93 784.04 86.32Q792.55 88.06 795.98 94.78Q799.42 101.49 799.42 112.15V180.43H763.84V109.79Q763.84 101.9 760.61 100Q757.38 98.11 750.21 98.11V180.43ZM750.41 66.84H759.13Q766.61 66.84 766.61 50.54Q766.61 39.98 764.97 36.7Q763.33 33.42 758.82 33.42H750.41Z
+      M832.12 180.43V34.65H810.69V0H889.63V34.65H868.2V180.43Z
+      M902.55 180.43V0H974.72V34.86H939.25V70.02H973.28V103.95H939.25V145.26H977.07V180.43Z
+      M991.84 180.43V0H1047.2Q1061.03 0 1068.11 6.3Q1075.18 12.61 1077.59 23.94Q1080 35.27 1080 50.54Q1080 65.3 1076.26 74.12Q1072.52 82.93 1062.16 86.32Q1070.67 88.06 1074.11 94.78Q1077.54 101.49 1077.54 112.15V180.43H1041.97V109.79Q1041.97 101.9 1038.74 100Q1035.51 98.11 1028.33 98.11V180.43ZM1028.54 66.84H1037.25Q1044.73 66.84 1044.73 50.54Q1044.73 39.98 1043.09 36.7Q1041.45 33.42 1036.94 33.42H1028.54Z"/>
+  </defs>
+  <g transform="translate(592 385) skewX(-9) rotate(-3) translate(-550 0)">
+    <!-- Solid keyline and dropped steel edge -->
+    <g transform="translate(10 0)">
+      <path fill="#16202c" d="M22-14H1051V191H22Z"/>
+      <use xlink:href="#word" fill="#16202c" stroke="#16202c" stroke-width="28"/>
+      <use xlink:href="#word" y="10" fill="#16202c" stroke="#16202c" stroke-width="28"/>
+      <use xlink:href="#word" y="9" fill="#8d99a6"/>
+      <use xlink:href="#word" fill="#f7f3e6"/>
+    </g>
+    <!-- Leave the centre open for the loading bar in the blank variant. -->
+    <path fill="#8d99a6" stroke="#16202c" stroke-width="10" transform="translate(0 6)" d="M35 229 223 221 211 245 35 241ZM877 221 1065 229V241L889 245Z"/>
+  </g>
+  <g transform="translate(609 383) rotate(-3) translate(-550 0)">
+    <!-- Chassis, far ramp and lift supports -->
+    <path fill="#16202c" d="M193-103H766V-234H806V-103H970V-35H617L578-55H221Z"/>
+    <path fill="#ffc21a" stroke="#16202c" stroke-width="9" d="M40-43 156-107H189L62-28Z"/>
+    <path fill="#8d99a6" stroke="#16202c" stroke-width="9" d="M166-211H183V-89H166ZM754-246H775V-91H754Z"/>
+    <path stroke="#16202c" stroke-width="20" d="M176-212 211-98M762-244 719-98"/>
+    <path stroke="#f7f3e6" stroke-width="8" d="M176-212 211-98M762-244 719-98"/>
+    <g>
+      <!-- Teal two-door -->
+      <g transform="translate(224 -105)">
+        <path fill="#17a2a2" stroke="#16202c" stroke-width="8" d="M0-16V-47L25-53 65-86H135L176-53 218-44 226-31V-13H8Z"/>
+        <path fill="#f7f3e6" opacity=".38" d="M5-44 29-50 67-82H133L174-49 216-41 219-36H5Z"/>
+        <path fill="#16202c" d="M45-49 71-76H98V-49ZM107-76H132L162-49H107Z"/>
+        <path fill="#8d99a6" d="M110-72H130L151-54H140Z"/>
+        <path fill="#16202c" opacity=".32" d="M5-19 212-34 222-24V-17H5Z"/>
+        <path fill="#f7f3e6" d="M200-40H216L222-30H206Z"/>
+        <use xlink:href="#tyre" x="45" y="-19"/>
+        <use xlink:href="#tyre" x="182" y="-19"/>
+      </g>
+      <!-- Green estate -->
+      <g transform="translate(464 -105)">
+        <path fill="#4caf50" stroke="#16202c" stroke-width="8" d="M0-17V-58L17-94 31-100H145L187-62 229-54 240-38V-16H12Z"/>
+        <path fill="#f7f3e6" opacity=".32" d="M5-56 21-91 33-96H143L185-58 227-50 232-43 64-46Z"/>
+        <path fill="#16202c" d="M17-58 30-87H64V-58ZM73-87H112V-58H73ZM122-87H141L174-58H122Z"/>
+        <path fill="#8d99a6" d="M126-84H139L163-63H151Z"/>
+        <path fill="#16202c" opacity=".32" d="M4-34 236-27V-20H4Z"/>
+        <path fill="#e5402a" d="M4-54H16V-33H4Z"/>
+        <path fill="#f7f3e6" d="M217-51 227-49 235-36H221Z"/>
+        <use xlink:href="#tyre" x="45" y="-19"/>
+        <use xlink:href="#tyre" x="193" y="-19"/>
+      </g>
+    </g>
+    <!-- Tilt bed -->
+    <g transform="translate(155 -224) rotate(-3)">
+      <!-- Orange hatchback -->
+      <g transform="translate(39 -5)">
+        <path fill="#ff7a30" stroke="#16202c" stroke-width="8" d="M0-17V-54L20-98 32-105H132L176-59 213-52 224-38V-16H8Z"/>
+        <path fill="#f7f3e6" opacity=".32" d="M5-54 23-95 34-101H130L174-55 211-48 216-42 35-45Z"/>
+        <path fill="#16202c" d="M22-57 37-92H83V-57ZM93-92H128L161-57H93Z"/>
+        <path fill="#8d99a6" d="M103-88H126L150-62H136Z"/>
+        <path fill="#16202c" opacity=".27" d="M4-30 102-26 220-39V-20H4Z"/>
+        <path fill="#e5402a" d="M4-54H18L12-34H4Z"/>
+        <path fill="#f7f3e6" d="M199-50 211-48 219-36H203Z"/>
+        <use xlink:href="#tyre" x="45" y="-19"/>
+        <use xlink:href="#tyre" x="180" y="-19"/>
+      </g>
+      <!-- Blue fastback -->
+      <g transform="translate(296 -5)">
+        <path fill="#2f7de1" stroke="#16202c" stroke-width="8" d="M0-18V-56L44-62 101-97H168L218-57 267-48 283-32V-16H9Z"/>
+        <path fill="#f7f3e6" opacity=".34" d="M4-52 46-58 103-93H166L216-53 265-44 271-38 85-43Z"/>
+        <path fill="#16202c" d="M61-55 106-84H122V-55ZM132-84H165L201-55H132Z"/>
+        <path fill="#8d99a6" d="M139-80H163L189-60H174Z"/>
+        <path fill="#16202c" opacity=".34" d="M4-33 106-25 279-38V-20H4Z"/>
+        <path fill="#e5402a" d="M4-49H24L20-38H4Z"/>
+        <path fill="#f7f3e6" d="M248-45 265-44 277-32H258Z"/>
+        <use xlink:href="#tyre" x="54" y="-19"/>
+        <use xlink:href="#tyre" x="228" y="-19"/>
+      </g>
+      <path fill="#8d99a6" stroke="#16202c" stroke-width="9" d="M-5 0H664V14L652 24H-5Z"/>
+      <path fill="#f7f3e6" d="M0 4H660L653 10H0Z"/>
+      <path fill="#16202c" d="M262 12H320L313 23H255ZM333 12H360L353 23H326Z"/>
+    </g>
+    <!-- Telescopic rams -->
+    <path stroke="#16202c" stroke-width="29" d="M176-212 197-144M762-244 739-166"/>
+    <path stroke="#ffc21a" stroke-width="17" d="M176-212 197-144M762-244 739-166"/>
+    <use xlink:href="#pivot" x="176" y="-212"/>
+    <use xlink:href="#pivot" x="762" y="-244"/>
+    <!-- Lower bed, loading ramp and side box -->
+    <path fill="#8d99a6" stroke="#16202c" stroke-width="10" d="M165-102H796V-72H165Z"/>
+    <path fill="#f7f3e6" d="M170-98H791V-91H170Z"/>
+    <path fill="#ffc21a" stroke="#16202c" stroke-width="9" d="M52-9 166-101 182-79 83-9Z"/>
+    <path fill="#16202c" d="M95-45 104-52 117-36 108-29ZM116-62 125-69 139-52 130-45Z"/>
+    <use xlink:href="#pivot" x="176" y="-87"/>
+    <path fill="#e5402a" d="M194-88H218V-78H194Z"/>
+    <path fill="#8d99a6" d="M432-69H606V-34L596-24H442L432-34Z"/>
+    <path fill="#f7f3e6" d="M432-69H606L596-59H432Z"/>
+    <path fill="#16202c" d="M454-49H474L468-39H448ZM483-49H503L497-39H477ZM512-49H532L526-39H506Z"/>
+    <!-- Cab -->
+    <path fill="#e5402a" stroke="#16202c" stroke-width="12" d="M788-64V-213L804-227H872L934-204 974-135 985-121V-59H788Z"/>
+    <path fill="#f7f3e6" opacity=".34" d="M794-208 807-221H871L916-203H816L794-185Z"/>
+    <path fill="#16202c" opacity=".24" d="M794-185 817-202V-68H794ZM941-192 972-132 979-119V-65H953L928-98Z"/>
+    <path fill="#16202c" d="M828-191H922L957-125H846L828-139Z"/>
+    <path fill="#8d99a6" d="M868-182H911L937-134H923ZM843-182H854L908-134H895Z"/>
+    <path fill="#f7f3e6" d="M795-92 867-115H955L934-102H874ZM795-80 864-98H903L887-89Z"/>
+    <path fill="#16202c" d="M802-162H814V-126H802ZM932-144H948V-119H932Z"/>
+    <path fill="#8d99a6" stroke="#16202c" stroke-width="8" d="M941-71H994V-39H931ZM781-63H858V-34H781Z"/>
+    <path fill="#f7f3e6" d="M954-95H979V-78H954ZM785-59H850V-51H785Z"/>
+    <use xlink:href="#wheel" x="264" y="-49"/>
+    <use xlink:href="#wheel" x="363" y="-49"/>
+    <use xlink:href="#wheel" x="701" y="-49"/>
+    <use xlink:href="#wheel" x="905" y="-49"/>
+  </g>
+</svg>

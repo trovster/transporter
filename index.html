@@ -65,18 +65,17 @@
       html, body { margin: 0; height: 100%; height: 100dvh; background: #16202c; }
       #splash { position: fixed; inset: 0; z-index: 99; background: #16202c; transition: opacity 0.4s; }
       #splash.done { opacity: 0; pointer-events: none; }
-      /* Loading screen: the logo (assets/ui/logo-blank.webp, scripts/artwork.py) with a progress bar where the tagline goes, in the lockup's own skew and tilt. The vars between the markers are written by `npm run artwork`. */
-      #splash { /*bar*/--ox:0.086%;--oy:0.321%;--w:92.567%;--r:1082/666;--bl:0.833%;--bt:93.618%;--bw:50%;--bh:3.305%;--ar:1169/682;/*bar*/ }
+      /* Loading screen: the logo (assets/ui/logo-blank.webp, from brand/) with a progress bar where the tagline goes. The vars between the markers are written by `npm run artwork`. */
+      #splash { /*bar*/--ar:1184/686;--tilt:-3deg;--bl:23%;--bt:88%;--bw:50%;--bh:3%;/*bar*/ }
       .logo { position: absolute; left: 50%; top: 50%; translate: -50% -50%; width: min(80vw, 520px, 120vh); aspect-ratio: var(--ar); }
       .logo img { display: block; width: 100%; height: 100%; }
-      .logo-bar { position: absolute; left: var(--ox); bottom: var(--oy); width: var(--w); aspect-ratio: var(--r); transform: skewX(-9deg) rotate(-3deg); transform-origin: 0 100%; }
-      .logo-bar b { position: absolute; left: var(--bl); top: var(--bt); width: var(--bw); height: var(--bh); border-radius: 99px; background: #ffffff33; overflow: hidden; }
-      .logo-bar i { display: block; width: 0; height: 100%; background: #ffb52e; transition: width 6s cubic-bezier(0.1, 0.7, 0.2, 1); }
+      .logo-bar { position: absolute; left: var(--bl); top: var(--bt); width: var(--bw); height: var(--bh); rotate: var(--tilt); border-radius: 99px; background: #ffffff2e; overflow: hidden; }
+      .logo-bar i { display: block; width: 0; height: 100%; border-radius: 99px; background: #ffc21a; transition: width 6s cubic-bezier(0.1, 0.7, 0.2, 1); }
     </style>
     <title>Transporter — Get Every Car on Board</title>
   </head>
   <body>
-    <div id="splash" role="status" aria-label="Loading"><div class="logo"><img src="%BASE_URL%assets/ui/logo-blank.webp" alt="Transporter" /><span class="logo-bar"><b><i id="splash-fill"></i></b></span></div></div>
+    <div id="splash" role="status" aria-label="Loading"><div class="logo"><img src="%BASE_URL%assets/ui/logo-blank.webp" alt="Transporter" /><span class="logo-bar"><i id="splash-fill"></i></span></div></div>
     <script>requestAnimationFrame(function () { requestAnimationFrame(function () { document.getElementById('splash-fill').style.width = '88%' }) })</script>
     <div id="app"></div>
     <script type="module" src="/src/main.ts"></script>

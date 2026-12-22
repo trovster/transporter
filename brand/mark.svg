@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 512 512" role="img" aria-label="Transporter" stroke-linejoin="round">
+  <defs>
+    <g id="hub">
+      <circle r="30" fill="#16202c"/>
+      <circle r="17" fill="#f7f3e6"/>
+    </g>
+    <g id="truck-wheel">
+      <circle r="55" fill="#16202c"/>
+      <circle r="37" fill="#f7f3e6"/>
+      <path fill="#8d99a6" d="M-30.31 21.22 30.31-21.22A37 37 0 0 1-30.31 21.22"/>
+      <circle r="16" fill="#16202c"/>
+    </g>
+  </defs>
+  <path fill="#16202c" d="M36 208H326V365H36Z"/>
+  <!-- Lower deck -->
+  <g transform="translate(60 350)">
+    <path fill="#17a2a2" d="M0-19V-57L31-107H128L174-62 222-51 234-28V-13H0Z"/>
+    <path fill="#f7f3e6" opacity=".32" d="M0-57 31-107H128L174-62 222-51 228-40Z"/>
+    <path fill="#16202c" d="M31-56 51-89H83V-56ZM100-89H123L153-56H100Z"/>
+    <use xlink:href="#hub" x="49" y="-27"/>
+    <use xlink:href="#hub" x="184" y="-27"/>
+  </g>
+  <path fill="#ffc21a" stroke="#16202c" stroke-width="16" d="M12 357 30 212H66L48 357Z"/>
+  <path fill="#8d99a6" stroke="#16202c" stroke-width="19" d="M19 351H475V397H19Z"/>
+  <path fill="#f7f3e6" d="M29 359H320V370H29Z"/>
+  <!-- High cab -->
+  <path fill="#e5402a" stroke="#16202c" stroke-width="20" d="M316 372V201H404L438 219 491 302V382H316Z"/>
+  <path fill="#f7f3e6" opacity=".35" d="M326 211H401L429 226H326Z"/>
+  <path fill="#16202c" d="M350 242H431L471 307H369L350 289Z"/>
+  <path fill="#8d99a6" d="M366 255H416L442 294H404Z"/>
+  <path fill="#f7f3e6" d="M326 330 390 313H441L376 337H326ZM452 325H481V348H452Z"/>
+  <path fill="#8d99a6" stroke="#16202c" stroke-width="16" d="M435 367H497V403H435Z"/>
+  <use xlink:href="#truck-wheel" x="106" y="406"/>
+  <use xlink:href="#truck-wheel" x="390" y="406"/>
+  <!-- Lifted bed -->
+  <g transform="translate(24 201) rotate(-5)">
+    <path fill="#ff7a30" stroke="#16202c" stroke-width="18" d="M41-26V-62L91-77 144-130H241L298-75 353-60 365-40V-26H41Z"/>
+    <path fill="#f7f3e6" opacity=".33" d="M50-56 95-69 148-121H238L294-68 347-53 352-44Z"/>
+    <path fill="#16202c" d="M115-68 157-112H186V-68ZM206-112H232L278-68H206Z"/>
+    <path fill="#f7f3e6" d="M319-60 347-53 356-37H333Z"/>
+    <use xlink:href="#hub" x="106" y="-28"/>
+    <use xlink:href="#hub" x="299" y="-28"/>
+    <path fill="#8d99a6" stroke="#16202c" stroke-width="16" d="M0 0H396L378 38H0Z"/>
+    <path fill="#f7f3e6" d="M8 7H384L378 19H8Z"/>
+  </g>
+</svg>
