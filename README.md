@@ -39,6 +39,8 @@ Drag to look around and pinch or scroll to zoom. Progress and the sound setting 
 
 Use Node 24 (`.nvmrc`). Run `npm ci`, then `npm run dev`. The dev server also listens on your network, so you can open its **Network** address on an iPad. Add `?job=5` to the address to jump straight to job 5, open or not, or `?job=rush` for Yard Rush.
 
+To open every job and Yard Rush, add `?unlock`. Leave it out and the locks are back. Jobs you finish are still saved, so your stars count as usual.
+
 - `npm test` checks the loading rules, the controls and saved progress, and replays a recorded solution for every job. If a change to the decks or the cars makes a job impossible, its test fails.
 - `npm run build` type-checks and builds into `dist/`. `npm run preview` serves that build.
 - `npm run artwork` regenerates the logo, icons and social card. See `docs/artwork.md`.

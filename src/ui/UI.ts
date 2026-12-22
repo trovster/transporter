@@ -1,7 +1,7 @@
 import type { Game } from '../game/Game'
 import { icons } from '../game/icons'
 import type { Control } from '../game/Input'
-import { loadRush, loadStars, rushOpen } from '../game/Storage'
+import { isOpen, loadRush, loadStars, rushOpen } from '../game/Storage'
 import type { Car } from '../sim/Car'
 import { JOBS, SHIFTS, metres, shiftOf } from '../sim/Jobs'
 import type { Job } from '../sim/Jobs'
@@ -167,8 +167,8 @@ export class UI {
     this.q('.hud').hidden = screen !== 'play' && screen !== 'paused'
     this.q('.tools').inert = screen === 'paused' || screen === 'results'
     if (screen === 'title') {
-      const done = loadStars().length
-      this.q('.title .go span').textContent = !done ? 'Start' : done < JOBS.length ? `Start job ${done + 1}` : 'Start again'
+      const next = game.nextJob
+      this.q('.title .go span').textContent = next ? `Start job ${next + 1}` : loadStars()[0] ? 'Start again' : 'Start'
       this.q('.title [data-do=rush]').hidden = !rushOpen()
     }
     if (screen === 'jobs') this.listJobs()
@@ -202,7 +202,7 @@ export class UI {
     const best = loadStars()
     this.q('.total').innerHTML = `${icons.star} ${best.reduce((a, b) => a + b, 0)} / ${JOBS.length * 3}`
     for (const el of this.root.querySelectorAll<HTMLButtonElement>('[data-job]')) {
-      const i = Number(el.dataset.job), job = JOBS[i], open = i <= best.length
+      const i = Number(el.dataset.job), job = JOBS[i], open = isOpen(i, best)
       el.disabled = !open
       el.innerHTML = `<em>${i + 1}</em><b>${job.name}</b><small>${about(job)}</small>${open ? stars(best[i] ?? 0) : `<span class="lock" role="img" aria-label="Locked">${icons.lock}</span>`}`
     }

@@ -108,7 +108,7 @@ export class Game {
   }
 
   /** The first job not finished yet, or the first of all once every job is. */
-  get nextJob() { return loadStars().length % JOBS.length }
+  get nextJob() { const best = loadStars(); return Math.max(0, JOBS.findIndex((_, i) => !best[i])) }
   get active() { return this.load.active }
   /** The time of day. It moves on during a rush. */
   get shift() { return this.rush ? Math.floor(this.rush.sent / 3) % 4 as Shift : shiftOf(this.job) }

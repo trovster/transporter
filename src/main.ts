@@ -1,5 +1,6 @@
 import './style.css'
 import { Game } from './game/Game'
+import { setUnlocked } from './game/Storage'
 import { JOBS } from './sim/Jobs'
 import { UI, dismissSplash } from './ui/UI'
 
@@ -20,7 +21,8 @@ if ((navigator as Navigator & { standalone?: boolean }).standalone) {
 const app = document.querySelector<HTMLDivElement>('#app')!
 app.innerHTML = '<canvas id="yard" aria-label="The loading yard. Tap a car to call it to the ramps."></canvas>'
 // ?job=5 goes straight to job 5, open or not, and ?job=rush to Yard Rush.
-const wanted = new URLSearchParams(location.search).get('job'), jump = Number(wanted) - 1
+const query = new URLSearchParams(location.search), wanted = query.get('job'), jump = Number(wanted) - 1
+setUnlocked(query.has('unlock'))
 try {
   const game = new Game(app.querySelector('canvas')!, wanted === 'rush' ? wanted : jump in JOBS ? jump : null)
   const ui = new UI(app, game)

@@ -332,3 +332,17 @@ test('progress: finishing a job opens the next, and bad saved data starts fresh'
     assert.deepEqual(loadStars(), [], bad)
   }
 })
+test('progress: unlocking opens everything and is not saved, but finished jobs are', () => {
+  const data = new Map([['tp:stars', '[2]']])
+  globalThis.localStorage = { getItem: k => data.get(k) ?? null, setItem: (k, v) => data.set(k, v) }
+  const { loadStars, saveStars, isOpen, rushOpen, setUnlocked } = Storage, open = () => JOBS.flatMap((_, i) => isOpen(i) ? i + 1 : [])
+  setUnlocked(true)
+  assert.equal(open().length, JOBS.length)
+  assert(rushOpen())
+  saveStars(4, 3)
+  setUnlocked(false)
+  assert.deepEqual(loadStars(), [2, 0, 0, 0, 3])
+  assert.deepEqual(open(), [1, 2, 6], 'the locks are back, except after a finished job')
+  saveStars(1, 1)
+  assert.deepEqual(loadStars(), [2, 1, 0, 0, 3])
+})
