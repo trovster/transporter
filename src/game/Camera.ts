@@ -38,7 +38,7 @@ export class YardCamera {
     this.controls.minDistance = this.fit * 0.45; this.controls.maxDistance = this.fit * 1.25
     this.orbit.position.sub(this.controls.target).setLength(this.fit * zoom).add(this.controls.target)
   }
-  private get halfWidth() { return this.width < this.height ? 12.5 : 17.5 }
+  private get halfWidth() { return this.width < this.height ? 13.5 : 17.5 }
 
   update(dt: number, title: boolean) {
     this.controls.enabled = !title
@@ -62,8 +62,9 @@ export class YardCamera {
     camera.fov = fov; camera.near = Math.max(1, at.radius * 0.1); camera.far = at.radius + 260
     camera.aspect = this.width / this.height
     // Shifts the picture clear of the controls along the bottom, or of the title.
-    const wide = this.width > this.height
-    camera.setViewOffset(this.width, this.height, this.title * (wide ? -0.17 : 0) * this.width, (wide ? 0.07 : 0.09) * (1 - this.title) * this.height - this.title * (wide ? 0.02 : 0.17) * this.height, this.width, this.height)
+    const wide = this.width > this.height, short = this.height < 520, { title: t, width: w, height: h } = this
+    const x = t * (wide ? -0.17 : 0) - (1 - t) * (short ? 0.07 : 0), y = (1 - t) * (wide ? short ? 0.02 : 0.07 : 0.05) - t * (wide ? 0.02 : 0.17)
+    camera.setViewOffset(w, h, x * w, y * h, w, h)
   }
   /** Screen position of a point, in CSS pixels. */
   project(point: Vector3) {

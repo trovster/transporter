@@ -139,11 +139,13 @@ kbd { position: absolute; right: 6px; top: 4px; font: 700 11px/1 Barlow, sans-se
 /* Phones on their side */
 @media (max-height: 520px) {
   :root { --t: max(8px, env(safe-area-inset-top, 0px)); --b: max(8px, env(safe-area-inset-bottom, 0px)); }
-  .lever { width: 54px; } .lever button { height: 46px; font-size: 26px; } .slot { height: 34px; margin: 5px auto; } .lever span { margin-top: 4px; font-size: 12px; }
-  .drive { width: 226px; gap: 7px; } .unload, .wave .back { flex-basis: 84px; } .finish button { height: 46px; font-size: 14px; } .wave button { height: 70px; font-size: 25px; } .gap { height: 24px; } .gap b { line-height: 24px; }
-  .where { padding: 4px 12px 5px; } .where b { font-size: 17px; } .sign { min-width: 112px; padding: 2px 12px 4px; } .sign b { font-size: 22px; }
-  .cars { top: calc(var(--t) + 62px); } .cars button { height: 40px; padding-bottom: 5px; }
-  .message { top: calc(var(--t) + 118px); max-width: calc(100% - 520px); font-size: 14px; }
+  .bank { gap: 6px; padding: 7px; } .lever { width: 50px; } .lever button { height: 44px; font-size: 25px; } .slot { height: 30px; margin: 4px auto; } .lever span { margin-top: 3px; font-size: 11px; }
+  .drive { width: 210px; gap: 6px; } .unload, .wave .back { flex-basis: 78px; } .finish button { height: 44px; font-size: 14px; } .wave button { height: 64px; font-size: 24px; } .gap { height: 22px; } .gap b { line-height: 22px; }
+  .where { padding: 5px 12px 6px; } .where small { display: none; } .where b { font-size: 17px; }
+  /* One row along the top, so the load has the rest of the height. */
+  .sign { left: calc(var(--l) + 140px); translate: 0; min-width: 104px; padding: 1px 10px 3px; } .sign b { font-size: 20px; } .sign span { font-size: 12px; }
+  .cars { top: var(--t); left: calc(var(--l) + 262px); translate: 0; padding: 3px; gap: 2px; font-size: 13px; } .cars button { min-width: 44px; height: 40px; padding: 0 4px 5px; }
+  .message { top: auto; bottom: var(--b); max-width: calc(100% - 490px); font-size: 14px; padding: 7px 12px; }
   .round { width: 44px; height: 44px; }
   .shifts { gap: 10px; } .shift { padding: 9px; gap: 7px; } .job { min-height: 52px; } .job b { font-size: 15px; } .job small { font-size: 12px; } .job { grid-template-columns: 26px 1fr auto; padding-right: 9px; } .stars { font-size: 14px; }
   .card > div { grid-template-columns: 1fr 1fr; width: min(560px, 100%); gap: 9px 16px; padding: 16px 20px; } .card small, .card h2, .score, .card ul { grid-column: 1; margin: 0; } .card h2 { font-size: 30px; } .score .stars { font-size: 44px; } .card .big { grid-column: 2; } .card .go { grid-row: 1 / 3; } .card .go + .big { grid-row: 3; } .card .big:last-child { grid-row: 4; }
@@ -156,7 +158,7 @@ kbd { position: absolute; right: 6px; top: 4px; font: 700 11px/1 Barlow, sans-se
 }
 @media (max-width: 600px) {
   .lever { width: 43px; } .bank { gap: 5px; padding: 7px; border-radius: 15px; } .lever button { height: 52px; font-size: 25px; } .lever span { font-size: 11px; }
-  .drive { width: min(164px, calc(100% - 218px)); gap: 7px; } .unload, .wave .back { flex: 0 0 52px; } .unload span { display: none; } .finish button { height: 50px; font-size: 21px; } .send small { font-size: 11px; white-space: normal; } .wave button { height: 84px; font-size: 26px; } .wave span { font-size: 13px; } .finish, .wave { gap: 7px; }
+  .drive { width: min(164px, calc(100% - 243px)); gap: 7px; } .unload, .wave .back { flex: 0 0 48px; } .unload span { display: none; } .finish button { height: 50px; font-size: 21px; } .send small { font-size: 11px; white-space: normal; } .wave button { height: 84px; font-size: 26px; } .wave span { font-size: 13px; } .finish, .wave { gap: 7px; }
   .where { padding: 6px 11px; } .where small { display: none; } .where b { font-size: 16px; } .sign { top: calc(var(--t) + 60px); min-width: 116px; } .sign b { font-size: 24px; }
   .cars { top: calc(var(--t) + 134px); font-size: 14.5px; gap: 2px; } .cars button { min-width: 0; padding: 0 5px 7px; }
   .message { top: calc(var(--t) + 196px); }
