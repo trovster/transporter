@@ -66,6 +66,7 @@ for (const name of ['logo', 'logo-blank']) {
 
 // 3. Social card: the title scene, supersampled.
 await open(URL_, 2400, 1260)
+if (!(await run('document.title')).startsWith('Transporter')) { console.error(`${URL_} is not Transporter: pass the address that \`npm run dev\` printed`); done(1) }
 await run(`new Promise((res, rej) => {
   const t0 = Date.now()
   const tick = () => document.querySelector('.ui') && !document.getElementById('splash') ? setTimeout(res, 600)

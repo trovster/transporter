@@ -16,6 +16,9 @@ export interface Job {
 export const SHIFTS = ['Morning', 'Afternoon', 'Night'] as const
 export const shiftOf = (job: number) => Math.floor(job / 4) as 0 | 1 | 2
 
+/** A height limit as signs show it: 4.0 m, 4.25 m. */
+export const metres = (n: number) => `${Number.isInteger(n) ? n.toFixed(1) : n} m`
+
 /** Four jobs a shift. tests/sim.test.mjs replays every solution, so a change to the rig or the cars can't quietly break a job. */
 export const JOBS: readonly Job[] = [
   {
