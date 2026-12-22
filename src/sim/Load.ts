@@ -1,7 +1,6 @@
 import { BUMP, Car, FOOT } from './Car'
-import type { Deck } from './Car'
-import { LEVERS, RIG, Rig, START } from './Rig'
-import type { Lever, Path } from './Rig'
+import { RIG, Rig } from './Rig'
+import type { Deck, KindName, Lever, Path } from './Rig'
 import { overlaps } from './Shapes'
 import type { CarType, Poly, Vec } from './Shapes'
 
@@ -28,22 +27,30 @@ export interface Events {
   /** Levers do nothing while a car is on the ramps. */
   locked: boolean
   docked: boolean
+  /** A car that gets off here has reached the ground. */
+  delivered: boolean
   refused: Refusal | null
 }
-const quiet = (): Events => ({ bump: 0, nudge: 0, moved: [], stopped: [], strained: [], locked: false, docked: false, refused: null })
+const quiet = (): Events => ({ bump: 0, nudge: 0, moved: [], stopped: [], strained: [], locked: false, docked: false, delivered: false, refused: null })
 
 /** One job: a transporter, its cars and a height limit. */
 export class Load {
-  readonly rig = new Rig()
+  readonly rig: Rig
   readonly cars: Car[]
   readonly limit: number
   active: Car | null = null
   bumps = 0
   unloads = 0
+  /** How many cars have been backed off again, and how many a drop-off allows. */
+  trips = 0
+  par = Infinity
+  /** Yard Rush: it may leave with cars still waiting. */
+  partial = false
   events = quiet()
 
-  constructor(cars: readonly CarType[], limit: number) {
-    this.cars = cars.map(type => new Car(type))
+  constructor(cars: readonly CarType[], limit: number, kind?: KindName) {
+    this.rig = new Rig(kind)
+    this.cars = cars.map((type, i) => Object.assign(new Car(type), { bay: i, paint: i }))
     this.limit = limit
   }
 
@@ -63,18 +70,20 @@ export class Load {
     return true
   }
 
+  /** Some of its cars get off here. */
+  get dropping() { return this.cars.some(c => c.drop) }
   get loaded() { return this.cars.some(c => c.deck) }
   /** Sends every car back to its bay and starts again, for a star. */
   unload() {
     for (const car of this.cars) car.reset()
     this.active = null
-    this.rig.set(START)
+    this.rig.set(this.rig.start)
     this.unloads++
   }
 
   step(dt: number, { drive, levers }: Controls) {
     const e = this.events = quiet()
-    for (const lever of LEVERS) this.lever(lever, levers[lever] ?? 0, dt)
+    for (const lever of this.rig.levers) this.lever(lever, levers[lever] ?? 0, dt)
     for (const car of this.cars) if (car.out) this.drive(car, car === this.active ? drive : 0, dt)
     return e
   }
@@ -95,20 +104,21 @@ export class Load {
     this.events.moved.push(lever)
     this.events.docked = rig.docked && !docked
   }
-  /** A deck is pressing into a car, or the hinge is pressing two cars together. */
+  /** A deck is pressing into a car or the cab, or a hinge is pressing two cars together. */
   private pressed() {
-    const loaded = this.cars.filter(c => c.deck), deck = this.rig.upperDeck
+    const loaded = this.cars.filter(c => c.deck), decks = this.rig.upperDecks
     const shapes = loaded.map(c => this.shapes(c))
-    return loaded.some((car, i) =>
-      car.deck === 'lower' && shapes[i].some(p => overlaps(p, deck)) ||
+    return hits(decks, [this.rig.cab]) || loaded.some((car, i) =>
+      car.deck === 'lower' && hits(shapes[i], decks) ||
       loaded.some((_, j) => j > i && hits(shapes[i], shapes[j])))
   }
 
   /** Would the car touch something at `s`? */
   private touches(car: Car, s: number) {
-    if (s > RIG.length) return true
+    const deck = this.deckFor(car)
+    if (s > this.rig.stop(deck)) return true
     const shapes = this.shapes(car, s)
-    return this.deckFor(car) === 'lower' && shapes.some(p => overlaps(p, this.rig.upperDeck)) ||
+    return deck === 'lower' && hits(shapes, this.rig.upperDecks) ||
       this.cars.some(other => other !== car && other.out && hits(shapes, this.shapes(other)))
   }
   private refuse(car: Car, next: number): Refusal | null {
@@ -145,6 +155,9 @@ export class Load {
       if (next === FOOT) car.v = 0
     }
     car.deck = car.s > -RIG.ramp ? this.deckFor(car) : null
+    if (car.aboard) car.boarded = true
+    else if (!car.deck && car.boarded) { car.boarded = false; this.trips++ }
+    if (car.drop && car.s === FOOT) { car.reset(); this.active = null; this.events.delivered = true }
   }
 
   /** Clear distance ahead of the active car (behind it, for dir = -1), up to SENSOR. Null if nothing is that close. */
@@ -167,20 +180,22 @@ export class Load {
   /** The highest point of any deck or loaded car. */
   get top(): Vec {
     const { rig } = this
-    const points: Vec[] = [[RIG.cab.x + 1, RIG.cab.height], ...rig.upperDeck, ...this.cars.filter(c => c.deck).flatMap(c => this.shapes(c).flat())]
+    const points: Vec[] = [...rig.cab, ...rig.upperDecks.flat(), ...this.cars.filter(c => c.deck).flatMap(c => this.shapes(c).flat())]
     return points.reduce((a, b) => b[1] > a[1] ? b : a)
   }
 
   /** Why the transporter can't leave yet, or null when it is ready to send. */
   get problem(): string | null {
-    const waiting = this.cars.filter(c => !c.deck).length
-    if (waiting) return `${waiting} ${waiting === 1 ? 'car' : 'cars'} to load`
+    const count = (cars: Car[], what: string) => cars.length ? `${cars.length} ${cars.length === 1 ? 'car' : 'cars'} to ${what}` : null
+    const left = count(this.cars.filter(c => c.drop && c.deck), 'drop off') ?? (this.partial ? null : count(this.cars.filter(c => !c.drop && !c.deck), 'load'))
+    if (left) return left
+    if (this.partial && !this.loaded) return 'No cars on board'
     if (this.rampsBusy) return 'Car on the ramps'
     if (this.rig.ramps < 1) return 'Ramps down'
     const over = this.top[1] - this.limit
     return over > 0.0005 ? `Too tall by ${(Math.ceil(over * 100 - 0.05) / 100).toFixed(2)} m` : null
   }
-  get stars() { return 3 - Number(this.bumps > 0) - Number(this.unloads > 0) }
+  get stars() { return 3 - Number(this.bumps > 0) - Number(this.unloads > 0 || this.trips > this.par) }
 }
 
 const hits = (a: Poly[], b: Poly[]) => a.some(p => b.some(q => overlaps(p, q)))

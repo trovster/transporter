@@ -1,12 +1,14 @@
 import type { Game } from '../game/Game'
 import { icons } from '../game/icons'
 import type { Control } from '../game/Input'
-import { loadStars } from '../game/Storage'
-import { PAINTS } from '../game/Models'
+import { loadRush, loadStars, rushOpen } from '../game/Storage'
+import type { Car } from '../sim/Car'
 import { JOBS, SHIFTS, metres, shiftOf } from '../sim/Jobs'
+import type { Job } from '../sim/Jobs'
 import type { Load } from '../sim/Load'
-import { LEVERS, RANGE, RIG } from '../sim/Rig'
+import { LEVERS, RIG } from '../sim/Rig'
 import type { Lever } from '../sim/Rig'
+import { BAYS } from '../sim/Rush'
 import { CARS } from '../sim/Shapes'
 import type { CarType } from '../sim/Shapes'
 
@@ -15,6 +17,7 @@ const LEVER_TEXT: Record<Lever, { name: string; label: string; keys: string; up:
   rear: { name: 'upper deck, rear', label: 'Upper<br>rear', keys: 'WS', up: 'Raise', down: 'Lower' },
   lower: { name: 'lower deck, rear', label: 'Lower<br>rear', keys: 'ED', up: 'Raise', down: 'Lower' },
   ramps: { name: 'tail ramps', label: 'Tail<br>ramps', keys: 'RF', up: 'Fold', down: 'Unfold' },
+  extra: { name: 'upper deck, middle', label: 'Upper<br>middle', keys: 'TG', up: 'Raise', down: 'Lower' },
 }
 const colour = (paint: number) => '#' + paint.toString(16).padStart(6, '0')
 const points = (poly: readonly (readonly [number, number])[]) => poly.map(([x, y]) => `${x.toFixed(2)},${(2.05 - y).toFixed(2)}`).join(' ')
@@ -26,6 +29,9 @@ function silhouette(type: CarType) {
   return `<svg viewBox="0 0 ${length} 2.07" style="width:${(length * 0.68).toFixed(2)}em" aria-hidden="true"><polygon class="glass" points="${points(cabin)}"/><polygon points="${points(body)}"/><g class="tyres">${wheels}</g></svg>`
 }
 const stars = (n: number, label = true) => `<span class="stars"${label ? ` role="img" aria-label="${n} of 3 stars"` : ' aria-hidden="true"'}>${[0, 1, 2].map(i => `<i class="${i < n ? 'won' : ''}">${icons.star}</i>`).join('')}</span>`
+
+/** What a job is made of, in a few words. */
+const about = ({ cars, limit, rig, drop }: Job) => `${drop ? `${drop.off.length} of ${cars.length} cars off` : `${cars.length} cars`}${rig === 'split' ? ', split deck' : rig ? ', headrack' : ''}, ${metres(limit)}`
 
 /** The next step of the first job, and the control it needs. */
 function coach(load: Load): [text: string, control?: Control | 'cars'] {
@@ -63,6 +69,7 @@ export class UI {
   private root: HTMLElement
   private screen = ''
   private manifest: Load | null = null
+  private listed = ''
   private seen = 0
   private toastUntil = 0
   private text = ''
@@ -78,14 +85,16 @@ export class UI {
         <div class="actions">
           <button class="big go" data-do="start">${icons.play}<span></span></button>
           <button class="big plain" data-do="jobs">${icons.jobs}<span>Choose a job</span></button>
+          <button class="big plain" data-do="rush">${icons.rush}<span>Yard Rush</span></button>
         </div>
       </section>
       <section class="jobs" aria-label="Choose a job">
         <header><button class="round" data-do="title" aria-label="Back to the title screen">${icons.left}</button><h2>Jobs</h2><span class="total"></span></header>
-        <div class="shifts">${SHIFTS.map((shift, s) => `<div class="shift s${s}"><h3>${shift}</h3>${JOBS.map((_, i) => shiftOf(i) === s ? `<button class="job" data-job="${i}"></button>` : '').join('')}</div>`).join('')}</div>
+        <div class="shifts">${SHIFTS.map((shift, s) => `<div class="shift s${s}"><h3>${shift}</h3>${JOBS.map((_, i) => shiftOf(i) === s ? `<button class="job" data-job="${i}"></button>` : '').join('')}</div>`).join('')}
+          <button class="rush" data-do="rush"></button></div>
       </section>
       <div class="hud">
-        <div class="where"><small></small><b></b></div>
+        <div class="where"><small></small><b></b><div class="bays" role="img">${'<i></i>'.repeat(BAYS)}<s></s></div></div>
         <div class="sign" role="img"><b></b><span></span></div>
         <div class="cars" role="group" aria-label="Cars"></div>
         <div class="message" role="status"></div>
@@ -129,9 +138,9 @@ export class UI {
     parent.append(root)
 
     const actions: Record<string, () => void> = {
-      start: () => game.start(), jobs: () => game.showJobs(), title: () => game.title(), unload: () => game.unload(), send: () => game.send(),
-      side: () => { game.view.side = !game.view.side }, mute: () => game.mute(), pause: () => game.pause(), restart: () => game.begin(game.job),
-      next: () => game.job + 1 < JOBS.length ? game.begin(game.job + 1) : game.showJobs(),
+      start: () => game.start(), rush: () => game.start('rush'), jobs: () => game.showJobs(), title: () => game.title(), unload: () => game.unload(), send: () => game.send(),
+      side: () => { game.view.side = !game.view.side }, mute: () => game.mute(), pause: () => game.pause(), restart: () => game.begin(game.rush ? 'rush' : game.job),
+      next: () => game.rush ? game.begin('rush') : game.job + 1 < JOBS.length ? game.begin(game.job + 1) : game.showJobs(),
     }
     root.addEventListener('click', e => {
       const button = (e.target as Element).closest<HTMLButtonElement>('button')
@@ -150,7 +159,7 @@ export class UI {
   private q<T extends HTMLElement>(selector: string) { return this.root.querySelector<T>(selector)! }
 
   private open(screen: string) {
-    const { game } = this, shift = `${SHIFTS[shiftOf(game.job)]} shift, job ${game.job + 1}`
+    const { game } = this, { rush } = game, shift = rush ? 'Yard Rush' : shiftOf(game.job) === 3 ? `Overtime, job ${game.job + 1}` : `${SHIFTS[shiftOf(game.job)]} shift, job ${game.job + 1}`
     this.screen = screen
     this.root.dataset.screen = screen
     for (const [name, selector] of [['title', '.title'], ['jobs', '.jobs'], ['paused', '.paused'], ['results', '.results']]) this.q(selector).inert = this.q(selector).hidden = screen !== name
@@ -160,34 +169,59 @@ export class UI {
     if (screen === 'title') {
       const done = loadStars().length
       this.q('.title .go span').textContent = !done ? 'Start' : done < JOBS.length ? `Start job ${done + 1}` : 'Start again'
+      this.q('.title [data-do=rush]').hidden = !rushOpen()
     }
     if (screen === 'jobs') this.listJobs()
     this.q('.where small').textContent = this.q('.paused small').textContent = this.q('.results small').textContent = shift
-    this.q('.where b').textContent = JOBS[game.job].name
-    if (screen === 'results') {
+    this.q('.where b').textContent = this.name
+    this.q('.bays').hidden = !rush
+    this.q('.unload').hidden = !!rush || game.load.dropping
+    this.q('.paused [data-do=restart] span').textContent = rush ? 'Start again' : 'Restart job'
+    this.q('.results [data-do=restart]').hidden = !!rush
+    if (screen === 'results' && rush) {
+      this.q('.results h2').textContent = 'Yard full'
+      this.q('.score').innerHTML = `<b>${rush.shipped}</b> ${rush.shipped === 1 ? 'car' : 'cars'} shipped`
+      this.q('.results ul').innerHTML = `<li class="ok">${rush.sent} ${rush.sent === 1 ? 'transporter' : 'transporters'} sent</li>${game.result.best ? '<li class="ok">Your best rush yet</li>' : loadRush() ? `<li class="ok">Your best is ${loadRush()}</li>` : '<li>Send a load off before the yard fills up</li>'}`
+      this.q('.results .go span').textContent = 'Play again'
+    } else if (screen === 'results') {
       const { load, result } = game, last = game.job + 1 === JOBS.length
       this.q('.results h2').textContent = last ? 'Shift over' : result.stars === 3 ? 'Perfect load' : 'On its way'
       this.q('.score').innerHTML = stars(result.stars)
       const line = (ok: boolean, yes: string, no: string) => `<li class="${ok ? 'ok' : ''}">${ok ? yes : no}</li>`
-      this.q('.results ul').innerHTML = line(true, 'Every car on board', '') + line(!load.bumps, 'No bumps', `${load.bumps} ${load.bumps === 1 ? 'bump' : 'bumps'}`) + line(!load.unloads, 'Loaded first time', 'Unloaded and started again')
+      this.q('.results ul').innerHTML = line(true, load.dropping ? 'Every delivery made' : 'Every car on board', '') + line(!load.bumps, 'No bumps', `${load.bumps} ${load.bumps === 1 ? 'bump' : 'bumps'}`) +
+        (load.dropping ? line(load.trips <= load.par, 'Nothing moved that could stay', 'Took off more cars than it needed') : line(!load.unloads, 'Loaded first time', 'Unloaded and started again'))
       this.q('.results .go span').textContent = last ? 'All jobs' : 'Next job'
     }
     // Move the keyboard into whatever just opened.
     if (screen !== 'play') this.root.querySelector<HTMLElement>('section:not([hidden]) .go, section:not([hidden]) .job:not(:disabled)')?.focus({ preventScroll: true })
     else (document.activeElement as HTMLElement | null)?.blur()
   }
+  /** What is being played. */
+  private get name() { const { rush, job } = this.game; return rush ? `${rush.shipped} shipped` : JOBS[job].name }
   private listJobs() {
     const best = loadStars()
     this.q('.total').innerHTML = `${icons.star} ${best.reduce((a, b) => a + b, 0)} / ${JOBS.length * 3}`
     for (const el of this.root.querySelectorAll<HTMLButtonElement>('[data-job]')) {
       const i = Number(el.dataset.job), job = JOBS[i], open = i <= best.length
       el.disabled = !open
-      el.innerHTML = `<em>${i + 1}</em><b>${job.name}</b><small>${job.cars.length} cars, ${metres(job.limit)}</small>${open ? stars(best[i] ?? 0) : `<span class="lock" role="img" aria-label="Locked">${icons.lock}</span>`}`
+      el.innerHTML = `<em>${i + 1}</em><b>${job.name}</b><small>${about(job)}</small>${open ? stars(best[i] ?? 0) : `<span class="lock" role="img" aria-label="Locked">${icons.lock}</span>`}`
     }
+    const card = this.q<HTMLButtonElement>('.shifts .rush'), record = loadRush()
+    card.disabled = !rushOpen()
+    card.innerHTML = `<b>Yard Rush</b><small>Cars keep arriving. Load what fits, send it off, and don’t let the yard fill up.</small><span>${card.disabled ? `${icons.lock} Finish job 1 to open` : record ? `${icons.star} Best: ${record} shipped` : `${icons.play} Play`}</span>`
   }
-  private listCars(load: Load) {
-    this.manifest = load
-    this.q('.cars').innerHTML = load.cars.map((car, i) => `<button data-car="${i}" style="--paint:${colour(PAINTS[(i + this.game.job) % PAINTS.length])}">${silhouette(car.type)}</button>`).join('')
+  private listCars(load: Load, cars: Car[]) {
+    const el = this.q('.cars')
+    el.classList.toggle('many', cars.length > 6)
+    el.innerHTML = cars.map(car => `<button data-car="${load.cars.indexOf(car)}" class="${car.drop ? 'off' : ''}" style="--paint:${colour(this.game.paint(car))}">${silhouette(car.type)}</button>`).join('')
+  }
+  /** Shows the levers this transporter has. The fifth one does a different job on each. */
+  private listLevers({ rig }: Load) {
+    const { joint, length } = rig.kind, rack = !!joint && joint.at > length, lever = this.q('[data-lever=extra]')
+    lever.hidden = !joint
+    this.q('.hud').classList.toggle('five', !!joint)
+    lever.querySelector('span')!.innerHTML = rack ? 'Head<br>rack' : LEVER_TEXT.extra.label
+    lever.querySelectorAll('button').forEach((el, i) => { el.ariaLabel = `${i ? 'Lower' : 'Raise'} ${rack ? 'headrack, nose' : LEVER_TEXT.extra.name} (lever 5)` })
   }
 
   /** Called every frame. Only touches what has changed. */
@@ -197,18 +231,31 @@ export class UI {
     if (screen !== this.screen) this.open(screen)
     set(this.q('.mute'), game.muted ? icons.muted : icons.sound, game.muted ? 'Turn sound on' : 'Mute sound')
     if (screen !== 'play') return
-    if (this.q('.where b').textContent !== JOBS[game.job].name) this.open(screen)
+    const { rush } = game
+    if (this.manifest !== load) { this.manifest = load; this.listed = ''; this.listLevers(load); this.open(screen) }
+    put(this.q('.where b'), this.name)
+    if (rush) {
+      const { full, next, every } = rush, bays = this.q('.bays'), label = `${full} of ${BAYS} bays taken`
+      if (bays.ariaLabel !== label) {
+        bays.ariaLabel = bays.title = label
+        bays.classList.toggle('full', full === BAYS)
+        for (let i = 0; i < BAYS; i++) bays.children[i].classList.toggle('taken', i < full)
+      }
+      bays.style.setProperty('--next', (1 - next / every).toFixed(3))
+    }
     set(this.q('.side'), game.view.side ? icons.orbit : icons.side, game.view.side ? 'Leave the side view' : 'Side view')
     const ready = state === 'loading'
     this.root.classList.toggle('ready', ready || state === 'unloading')
     if (!ready && state !== 'unloading') { this.speak('', null); return }
-    if (this.manifest !== load) this.listCars(load)
+    // A rush only lists the cars still to load, or there would be too many.
+    const cars = rush ? load.cars.filter(c => !c.aboard || c === load.active) : load.cars, listed = cars.map(c => c.paint).join()
+    if (this.listed !== listed) { this.listed = listed; this.listCars(load, cars) }
 
-    load.cars.forEach((car, i) => {
-      const el = this.q('.cars').children[i] as HTMLElement, where = car.aboard ? 'aboard' : car.deck ? 'on the ramps' : car.out ? 'at the ramps' : 'waiting'
+    cars.forEach((car, i) => {
+      const el = this.q('.cars').children[i] as HTMLElement, where = car.aboard ? 'aboard' : car.deck ? 'on the ramps' : car.out ? 'at the ramps' : car.drop ? 'delivered' : 'waiting'
       el.classList.toggle('active', car === load.active)
-      el.classList.toggle('aboard', car.aboard)
-      const label = `${car.spec.name}, ${where}`
+      el.classList.toggle('aboard', car.drop ? !car.deck && !car.out : car.aboard)
+      const label = `${car.spec.name}, ${car.drop && car.deck ? 'gets off here, ' : ''}${where}`
       if (el.ariaLabel !== label) el.ariaLabel = el.title = label
     })
     const height = load.top[1], over = height > load.limit + 0.0005, sign = this.q('.sign'), shown = height.toFixed(2)
@@ -219,8 +266,8 @@ export class UI {
       sign.children[1].textContent = `Limit ${metres(load.limit)}`
       sign.classList.toggle('over', over)
     }
-    for (const lever of LEVERS) {
-      const [min, max] = RANGE[lever]
+    for (const lever of load.rig.levers) {
+      const [min, max] = load.rig.range(lever)
       this.q(`[data-lever=${lever}] .slot`).style.setProperty('--v', ((load.rig[lever] - min) / (max - min)).toFixed(3))
     }
     const problem = load.problem, send = this.q('.send')
@@ -242,8 +289,9 @@ export class UI {
     if (performance.now() < this.toastUntil && game.message) this.speak(game.message, null, true)
     else {
       game.message = ''
-      if (game.job === 0 && ready) { const [text, control] = coach(load); this.speak(text, control ?? null) }
-      else this.speak(load.cars.filter(c => c.deck).length < 2 ? JOBS[game.job].hint : '', null)
+      if (rush) this.speak(rush.sent || load.loaded ? '' : 'Send a load off whenever you like. It’s over when a car arrives and every bay is taken', null)
+      else if (game.job === 0 && ready) { const [text, control] = coach(load); this.speak(text, control ?? null) }
+      else this.speak((load.dropping ? !load.trips : load.cars.filter(c => c.deck).length < 2) ? JOBS[game.job].hint : '', null)
     }
   }
   private speak(text: string, control: string | null, urgent = false) {

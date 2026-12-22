@@ -19,10 +19,10 @@ if ((navigator as Navigator & { standalone?: boolean }).standalone) {
 
 const app = document.querySelector<HTMLDivElement>('#app')!
 app.innerHTML = '<canvas id="yard" aria-label="The loading yard. Tap a car to call it to the ramps."></canvas>'
-// ?job=5 goes straight to job 5, open or not.
-const jump = Number(new URLSearchParams(location.search).get('job')) - 1
+// ?job=5 goes straight to job 5, open or not, and ?job=rush to Yard Rush.
+const wanted = new URLSearchParams(location.search).get('job'), jump = Number(wanted) - 1
 try {
-  const game = new Game(app.querySelector('canvas')!, jump in JOBS ? jump : null)
+  const game = new Game(app.querySelector('canvas')!, wanted === 'rush' ? wanted : jump in JOBS ? jump : null)
   const ui = new UI(app, game)
   game.onFrame = () => ui.update()
   dismissSplash()

@@ -4,7 +4,7 @@ import type { Lever } from '../sim/Rig'
 export type Control = `${Lever}Up` | `${Lever}Down` | 'on' | 'back' | 'next' | 'unload' | 'send' | 'side' | 'pause' | 'mute'
 const KEYS: Record<string, Control> = {
   ArrowUp: 'on', ArrowDown: 'back',
-  KeyQ: 'frontUp', KeyA: 'frontDown', KeyW: 'rearUp', KeyS: 'rearDown', KeyE: 'lowerUp', KeyD: 'lowerDown', KeyR: 'rampsUp', KeyF: 'rampsDown',
+  KeyQ: 'frontUp', KeyA: 'frontDown', KeyW: 'rearUp', KeyS: 'rearDown', KeyE: 'lowerUp', KeyD: 'lowerDown', KeyR: 'rampsUp', KeyF: 'rampsDown', KeyT: 'extraUp', KeyG: 'extraDown',
   Tab: 'next', KeyU: 'unload', Enter: 'send', KeyV: 'side', KeyP: 'pause', Escape: 'pause', KeyM: 'mute',
 }
 

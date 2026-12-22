@@ -8,6 +8,9 @@ const radians = MathUtils.degToRad
 export class YardCamera {
   readonly camera = new PerspectiveCamera(FOV, 1, 1, 600)
   side = false
+  /** Pulls back to show every bay. */
+  wide = false
+  private room = 0
   private orbit = new PerspectiveCamera(FOV, 1, 1, 600)
   private controls: OrbitControls
   private blend = 0
@@ -45,6 +48,7 @@ export class YardCamera {
     this.controls.update()
     const ease = 1 - Math.exp(-6 * dt), { camera, controls } = this
     this.blend += (Number(this.side && !title) - this.blend) * ease
+    this.room += (Number(this.wide && !title) - this.room) * (1 - Math.exp(-2 * dt))
     this.title += (Number(title) - this.title) * (1 - Math.exp(-3 * dt))
     this.drift += title ? dt : 0
     const at = new Spherical().setFromVector3(this.orbit.position.clone().sub(controls.target)), k = this.blend
@@ -53,10 +57,10 @@ export class YardCamera {
     const flat = Math.tan(radians(FOV / 2)) / Math.tan(radians(fov / 2))
     at.theta = at.theta * (1 - k) + Math.sin(this.drift * 0.12) * 0.16 * this.title
     at.phi = MathUtils.lerp(at.phi, Math.PI / 2 - 0.012, k)
-    at.radius = MathUtils.lerp(at.radius, this.fit * 0.92, k) * flat * (1 - 0.1 * this.title)
+    at.radius = MathUtils.lerp(at.radius, this.fit * 0.92, k) * flat * (1 - 0.1 * this.title) * (1 + 0.24 * this.room * (1 - k))
     // The title and the side view centre on the transporter, and the play view leaves room for the bays.
     const target = controls.target.clone()
-    target.x += 5.4 * Math.max(k, this.title)
+    target.x += 5.4 * Math.max(k, this.title) - 4 * this.room * (1 - k)
     camera.position.setFromSpherical(at).add(target)
     camera.lookAt(target)
     camera.fov = fov; camera.near = Math.max(1, at.radius * 0.1); camera.far = at.radius + 260

@@ -21,3 +21,16 @@ export function saveStars(job: number, stars: number) {
 }
 
 export const isOpen = (job: number, stars = loadStars()) => job <= stars.length
+
+/** Yard Rush: the most cars shipped. It opens once the first job has shown how a transporter works. */
+export const rushOpen = () => loadStars().length > 0
+export function loadRush() {
+  try {
+    const saved = Number(localStorage.getItem('tp:rush'))
+    if (Number.isInteger(saved) && saved > 0) return saved
+  } catch { /* Blocked. */ }
+  return 0
+}
+export function saveRush(shipped: number) {
+  try { localStorage.setItem('tp:rush', String(Math.max(loadRush(), shipped))) } catch { /* Nothing to save to. */ }
+}

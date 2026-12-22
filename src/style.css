@@ -47,6 +47,12 @@ button svg[fill=none] * { stroke-width: 2; }
 .shifts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; width: 100%; max-width: 1120px; margin: auto; }
 .shift { display: grid; gap: 10px; align-content: start; padding: 14px; border-radius: 16px; background: #22303d; }
 .shift h3 { font-size: 21px; padding: 0 4px; }
+.s3 { grid-column: span 2; grid-template-columns: 1fr 1fr; } .s3 h3 { grid-column: 1 / -1; color: #ffc4d3; }
+.shifts .rush { display: grid; gap: 10px; align-content: center; justify-items: start; padding: 20px; border-radius: 16px; background: var(--red); text-align: left; }
+.shifts .rush b { font: 400 34px/1.1 Anton, Impact, sans-serif; letter-spacing: .02em; text-transform: uppercase; }
+.shifts .rush small { font-size: 16px; max-width: 32ch; }
+.shifts .rush span { display: flex; align-items: center; gap: 8px; font-size: 18px; }
+.shifts .rush:disabled { background: #22303d; color: #94a1ad; cursor: default; }
 .s0 h3 { color: #a9dcff; } .s1 h3 { color: #ffb27d; } .s2 h3 { color: #b9b4ff; }
 .job { display: grid; grid-template: auto auto / 40px 1fr auto; column-gap: 10px; align-items: center; min-height: 66px; padding: 8px 14px 8px 8px; border-radius: 11px; background: #33434f; text-align: left; }
 .job em { grid-row: 1 / 3; font: 400 25px/1 Anton, sans-serif; text-align: center; color: var(--cream); }
@@ -68,6 +74,11 @@ button svg[fill=none] * { stroke-width: 2; }
 .where { position: absolute; top: var(--t); left: var(--l); padding: 7px 15px 8px; border-radius: 12px; background: var(--panel); }
 .where small { display: block; font-size: 13px; color: var(--dim); }
 .where b { font: 400 21px/1.1 Anton, sans-serif; letter-spacing: .03em; }
+.bays { position: relative; display: grid; grid-template-columns: repeat(8, 1fr); gap: 4px; width: 150px; margin-top: 6px; }
+.bays i { height: 12px; border-radius: 3px; background: #4a5a68; }
+.bays i.taken { background: var(--cream); } .bays.full i { background: var(--red); }
+/* Fills up until the next car arrives. */
+.bays s { grid-column: 1 / -1; height: 4px; border-radius: 2px; background: linear-gradient(var(--cream) 0 0) 0 / calc(var(--next, 0) * 100%) no-repeat #4a5a68; }
 .sign { position: absolute; top: var(--t); left: 50%; translate: -50% 0; min-width: 134px; padding: 5px 16px 7px; text-align: center; border-radius: 12px; background: var(--cream); color: var(--navy); border: 3px solid var(--navy); outline: 3px solid var(--cream); font-variant-numeric: tabular-nums; transition: background .2s, outline-color .2s, color .2s; }
 .sign b { display: block; font: 400 29px/1.1 Anton, sans-serif; }
 .sign span { font-size: 14px; font-weight: 700; }
@@ -76,9 +87,13 @@ button svg[fill=none] * { stroke-width: 2; }
 .cars button { display: grid; place-items: end center; min-width: 48px; height: 44px; padding: 0 7px 7px; border-radius: 9px; background: none; color: var(--paint); }
 .cars svg { fill: currentColor; overflow: visible; }
 .cars .glass { opacity: .62; } .cars .tyres { fill: #0c131b; stroke: #dfe5ea; stroke-width: .1; }
+.cars button { position: relative; }
+/* This one gets off here. */
+.cars .off::after { content: ''; position: absolute; top: 3px; right: 3px; width: 11px; height: 11px; rotate: 45deg; border-radius: 2px; background: #35b864; }
 .cars .active { background: #3a4a58; box-shadow: inset 0 0 0 3px var(--cream); }
 .cars .aboard:not(.active) { opacity: .42; }
 .message { position: absolute; left: 50%; bottom: calc(var(--b) + 14px); translate: -50% 8px; width: max-content; max-width: calc(100% - 660px); padding: 10px 18px; text-align: center; text-wrap: balance; border-radius: 12px; background: var(--panel); font-size: 18px; opacity: 0; transition: opacity .2s, translate .2s; }
+.five .message { max-width: calc(100% - 800px); }
 .message.show { opacity: 1; translate: -50% 0; }
 .message.urgent { background: var(--cream); color: var(--navy); }
 
@@ -124,6 +139,7 @@ kbd { position: absolute; right: 6px; top: 4px; font: 700 11px/1 Barlow, sans-se
 .card > div { display: grid; gap: 13px; width: min(360px, 100%); padding: 24px; border-radius: 22px; background: var(--navy); animation: rise .25s ease-out; }
 .card small { font-size: 15px; color: var(--dim); }
 .card h2 { font-size: 40px; margin-top: -10px; }
+.score { font-size: 21px; } .score b { font: 400 62px/1 Anton, Impact, sans-serif; margin-right: 6px; }
 .score .stars { font-size: 62px; gap: 8px; }
 .score .won { animation: pop .4s backwards cubic-bezier(.3, 1.8, .5, 1); }
 .score .won:nth-child(1) { animation-delay: .35s; } .score .won:nth-child(2) { animation-delay: .73s; } .score .won:nth-child(3) { animation-delay: 1.11s; }
@@ -134,7 +150,7 @@ kbd { position: absolute; right: 6px; top: 4px; font: 700 11px/1 Barlow, sans-se
 
 /* Narrower than the controls and the message side by side: the message moves up, under the cars. */
 @media (max-width: 1080px) {
-  .message { bottom: auto; top: calc(var(--t) + 142px); max-width: min(92%, 560px); font-size: 16px; padding: 8px 15px; }
+  .message, .five .message { bottom: auto; top: calc(var(--t) + 142px); max-width: min(92%, 560px); font-size: 16px; padding: 8px 15px; }
 }
 /* Phones on their side */
 @media (max-height: 520px) {
@@ -145,7 +161,10 @@ kbd { position: absolute; right: 6px; top: 4px; font: 700 11px/1 Barlow, sans-se
   /* One row along the top, so the load has the rest of the height. */
   .sign { left: calc(var(--l) + 140px); translate: 0; min-width: 104px; padding: 1px 10px 3px; } .sign b { font-size: 20px; } .sign span { font-size: 12px; }
   .cars { top: var(--t); left: calc(var(--l) + 262px); translate: 0; padding: 3px; gap: 2px; font-size: 13px; } .cars button { min-width: 44px; height: 40px; padding: 0 4px 5px; }
-  .message { top: auto; bottom: var(--b); max-width: calc(100% - 490px); font-size: 14px; padding: 7px 12px; }
+  .message { top: auto; bottom: var(--b); max-width: calc(100% - 490px); font-size: 14px; padding: 7px 12px; } .five .message { bottom: auto; top: calc(var(--t) + 62px); max-width: 60%; }
+  .cars { max-width: calc(100% - var(--l) - var(--r) - 418px); overflow-x: auto; scrollbar-width: none; } .many { font-size: 11.5px; }
+  .bays { width: 100px; gap: 3px; margin-top: 4px; } .bays i { height: 8px; }
+  .title { gap: 2vh; } .title .actions { gap: 9px; } .title .big { height: 46px; }
   .round { width: 44px; height: 44px; }
   .shifts { gap: 10px; } .shift { padding: 9px; gap: 7px; } .job { min-height: 52px; } .job b { font-size: 15px; } .job small { font-size: 12px; } .job { grid-template-columns: 26px 1fr auto; padding-right: 9px; } .stars { font-size: 14px; }
   .card > div { grid-template-columns: 1fr 1fr; width: min(560px, 100%); gap: 9px 16px; padding: 16px 20px; } .card small, .card h2, .score, .card ul { grid-column: 1; margin: 0; } .card h2 { font-size: 30px; } .score .stars { font-size: 44px; } .card .big { grid-column: 2; } .card .go { grid-row: 1 / 3; } .card .go + .big { grid-row: 3; } .card .big:last-child { grid-row: 4; }
@@ -154,14 +173,16 @@ kbd { position: absolute; right: 6px; top: 4px; font: 700 11px/1 Barlow, sans-se
 @media (orientation: portrait) {
   .title { justify-content: space-between; align-items: center; padding: calc(var(--t) + 6vh) var(--r) calc(var(--b) + 5vh) var(--l); background: linear-gradient(#16202cb8, #16202c00 45%, #16202c00 66%, #16202cb8); }
   .title img { width: min(88vw, 520px); } .title .actions { margin: 0; }
-  .shifts { grid-template-columns: 1fr; max-width: 520px; margin: 0 auto; }
+  .shifts { grid-template-columns: 1fr; max-width: 520px; margin: 0 auto; } .s3 { grid-column: auto; grid-template-columns: 1fr; }
 }
 @media (max-width: 600px) {
   .lever { width: 43px; } .bank { gap: 5px; padding: 7px; border-radius: 15px; } .lever button { height: 52px; font-size: 25px; } .lever span { font-size: 11px; }
   .drive { width: min(164px, calc(100% - 243px)); gap: 7px; } .unload, .wave .back { flex: 0 0 48px; } .unload span { display: none; } .finish button { height: 50px; font-size: 21px; } .send small { font-size: 11px; white-space: normal; } .wave button { height: 84px; font-size: 26px; } .wave span { font-size: 13px; } .finish, .wave { gap: 7px; }
   .where { padding: 6px 11px; } .where small { display: none; } .where b { font-size: 16px; } .sign { top: calc(var(--t) + 60px); min-width: 116px; } .sign b { font-size: 24px; }
-  .cars { top: calc(var(--t) + 134px); font-size: 14.5px; gap: 2px; } .cars button { min-width: 0; padding: 0 5px 7px; }
-  .message { top: calc(var(--t) + 196px); }
+  .five .lever { width: 36px; } .five .bank { gap: 4px; padding: 7px 6px; }
+  .bays { width: 96px; gap: 3px; margin-top: 4px; } .bays i { height: 9px; }
+  .cars { top: calc(var(--t) + 134px); font-size: 14.5px; gap: 2px; max-width: calc(100% - 12px); overflow-x: auto; scrollbar-width: none; } .many { font-size: 11.5px; } .cars button { min-width: 0; padding: 0 5px 7px; }
+  .message, .five .message { top: calc(var(--t) + 196px); }
   .jobs .total { margin-right: 62px; }
 }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; animation-duration: .01s !important; animation-iteration-count: 1 !important; } }

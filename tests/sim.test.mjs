@@ -3,8 +3,8 @@ import { after, test } from 'node:test'
 import { modules } from './harness.mjs'
 import { replay } from './replay.mjs'
 
-const { server, result: [{ overlaps, place, CARS }, { RIG, RANGE, LEVERS }, { BUMP, FOOT }, { Load, STEP }, { JOBS, shiftOf, titleLoad }, Storage] } =
-  await modules(['sim/Shapes', 'sim/Rig', 'sim/Car', 'sim/Load', 'sim/Jobs', 'game/Storage'])
+const { server, result: [{ overlaps, place, CARS }, { RIG, KINDS }, { BUMP, FOOT }, { Load, STEP }, { JOBS, loadFor, shiftOf, titleLoad }, { BAYS, Rush }, Storage] } =
+  await modules(['sim/Shapes', 'sim/Rig', 'sim/Car', 'sim/Load', 'sim/Jobs', 'sim/Rush', 'game/Storage'])
 after(() => server.close())
 
 const near = (a, b, within = 0.01) => assert(Math.abs(a - b) <= within, `${a} is not within ${within} of ${b}`)
@@ -47,12 +47,15 @@ test('shapes: every car is convex, and as long and as tall as its spec says', ()
 })
 
 test('rig: levers stop at the ends of their range', () => {
-  for (const lever of LEVERS) {
+  for (const kind of Object.keys(KINDS)) for (const lever of new Load([], 4.6, kind).rig.levers) {
     for (const dir of [1, -1]) {
-      const load = new Load(['hatch'], 4.6)
+      const load = new Load(['hatch'], 4.6, kind)
       load.rig.set({ rear: 3.2 })
-      assert(run(load, { levers: { [lever]: dir } }, 14).stopped.has(lever), lever)
-      near(load.rig[lever], lever === 'rear' && dir < 0 ? load.rig.lower + RIG.thick : RANGE[lever][dir > 0 ? 1 : 0], 1e-6)
+      const seen = run(load, { levers: { [lever]: dir } }, 14)
+      // The cab is in the way of a headrack before its rams run out.
+      if (kind === 'headrack' && dir < 0 && (lever === 'front' || lever === 'extra')) { assert(seen.strained.has(lever), `${lever} rests on the cab`); continue }
+      assert(seen.stopped.has(lever), `${kind} ${lever}`)
+      near(load.rig[lever], lever === 'rear' && dir < 0 ? load.rig.lower + RIG.thick : load.rig.range(lever)[dir > 0 ? 1 : 0], 1e-6)
     }
   }
 })
@@ -61,7 +64,7 @@ test('rig: the upper deck stops above a car on the lower deck', () => {
   park(load, 0, 'lower', 6)
   assert(run(load, { levers: { rear: -1 } }, 10).strained.has('rear'))
   assert(!load.rig.docked)
-  assert(!load.shapes(load.cars[0]).some(p => overlaps(p, load.rig.upperDeck)))
+  assert(!load.shapes(load.cars[0]).some(p => load.rig.upperDecks.some(d => overlaps(p, d))))
 })
 test('rig: a car on the lower deck cannot be lifted into the upper deck', () => {
   const load = new Load(['suv'], 4.6)
@@ -98,6 +101,25 @@ test('rig: cars move with their deck', () => {
   run(load, { levers: { front: 1, rear: 1 } }, 1)
   near(roof() - before, RIG.ramSpeed, 0.02)
   assert.equal(car.s, 12)
+})
+
+test('rig: a split deck folds, and only its own section moves', () => {
+  const load = new Load([], 4.6, 'split'), [rear, fold, front] = load.rig.upper
+  assert.equal(load.rig.upper.length, 3)
+  run(load, { levers: { extra: 1 } }, 1)
+  const [rear2, fold2, front2] = load.rig.upper
+  near(fold2[1] - fold[1], RIG.ramSpeed, 0.02)
+  assert.deepEqual([rear2[1], front2], [rear[1], front])
+  assert.equal(load.rig.upperDecks.length, 2)
+  assert(!new Load([], 4.6).rig.levers.includes('extra'), 'the usual transporter has four levers')
+})
+test('rig: a car drives over the cab on a headrack, to its nose', () => {
+  const load = new Load(['hatch'], 4.6, 'headrack'), [car] = load.cars
+  run(load, { levers: { rear: -1 } }, 9)
+  load.select(car)
+  run(load, { drive: 1 }, 14)
+  near(car.s, KINDS.headrack.joint.at)
+  assert(car.tail > KINDS.headrack.length, 'it is over the cab')
 })
 
 test('car: reaches creep speed, stops within 0.3 m and bumps the front stop', () => {
@@ -209,14 +231,75 @@ test('load: calling another car sends the waiting one home, unless the ramps are
   assert(!load.select(a))
 })
 
+test('load: a drop-off is done when the marked cars are off and the rest are aboard', () => {
+  const load = loadFor(JOBS[12]), [hatch, , saloon] = load.cars
+  assert(!load.pressed())
+  assert.equal(load.problem, '2 cars to drop off')
+  load.select(saloon)
+  assert(run(load, { drive: -1 }, 4).locked === false)
+  run(load, { drive: -1 }, 4)
+  assert(!saloon.out && !load.active, 'it goes to its bay by itself')
+  assert.equal(load.trips, 1)
+  assert.equal(load.problem, '1 car to drop off')
+  // Taking off a car that should stay costs a star, once the allowance is used up.
+  hatch.reset(); load.cars[1].reset()
+  load.rig.ramps = 1
+  assert.equal(load.problem, '1 car to load')
+  load.trips = load.par
+  assert.equal(load.stars, 3)
+  load.trips++
+  assert.equal(load.stars, 2)
+})
+
+test('rush: cars arrive, get a bay, and leave with the transporter while the rest wait', () => {
+  const rush = new Rush(() => 0), first = rush.load, bays = () => first.cars.map(c => c.bay)
+  assert.deepEqual(bays(), [0, 1, 2, 3])
+  assert.equal(first.problem, 'No cars on board')
+  const wait = rush.next
+  assert.equal(rush.step(wait / 2), null)
+  assert.equal(rush.step(wait).bay, 4)
+  assert(rush.every < wait, 'the next one comes sooner')
+  park(first, 1, 'lower', RIG.length)
+  first.rig.ramps = 1
+  assert.equal(first.problem, null)
+  rush.step(STEP)
+  assert.equal(rush.full, 4)
+  assert.equal(rush.step(rush.next).bay, 1, 'a loaded car leaves its bay free')
+  rush.ship()
+  assert.equal(rush.shipped, 1)
+  assert.equal(first.cars.length, 1)
+  assert.equal(rush.load.cars.length, 5)
+  assert(rush.load !== first && rush.load.partial)
+})
+test('rush: it ends when a car arrives and every bay is taken', () => {
+  const rush = new Rush()
+  let time = 0
+  while (!rush.over && time < 600) { rush.step(STEP); time += STEP }
+  assert(rush.over)
+  assert.equal(rush.load.cars.length, BAYS)
+  assert.equal(new Set(rush.load.cars.map(c => c.bay)).size, BAYS)
+  assert.equal(rush.step(99), null)
+})
+test('rush: a car can only go back to the yard if there is a bay for it', () => {
+  const rush = new Rush(), [car] = rush.load.cars
+  park(rush.load, 0, 'lower', RIG.length)
+  while (rush.full < BAYS) rush.step(1)
+  assert.equal(car.bay, -1)
+  assert(!rush.house(car))
+  rush.load.cars.splice(1, 1)
+  assert(rush.house(car))
+  assert.equal(car.bay, 1)
+})
+
 JOBS.forEach((job, i) => test(`job ${i + 1}, ${job.name}: the recorded solution earns 3 stars`, () => {
-  const load = replay(new Load(job.cars, job.limit), job.solution, STEP)
+  const load = replay(loadFor(job), job.solution, STEP)
   assert.equal(load.problem, null, `${load.problem} at ${load.top[1].toFixed(3)} m`)
-  assert(load.cars.every(c => c.aboard))
+  assert(load.cars.every(c => c.drop ? !c.deck : c.aboard))
   assert.equal(load.stars, 3)
 }))
-test('jobs: twelve in three shifts, and each shift is lower than the last', () => {
-  assert.equal(JOBS.length, 12)
+test('jobs: twelve in three shifts, each lower than the last, and six in overtime', () => {
+  assert.equal(JOBS.length, 18)
+  assert.equal(shiftOf(17), 3)
   const limits = [0, 1, 2].map(s => JOBS.filter((_, i) => shiftOf(i) === s).map(j => j.limit))
   assert(Math.min(...limits[0]) > Math.max(...limits[1]) && Math.min(...limits[1]) > Math.max(...limits[2]))
 })
@@ -231,9 +314,14 @@ test('title: every car on the transporter fits, so none is left in the bays', ()
 test('progress: finishing a job opens the next, and bad saved data starts fresh', () => {
   const data = new Map()
   globalThis.localStorage = { getItem: k => data.get(k) ?? null, setItem: (k, v) => data.set(k, v) }
-  const { loadStars, saveStars, isOpen } = Storage
-  assert(isOpen(0) && !isOpen(1))
+  const { loadStars, saveStars, isOpen, loadRush, saveRush, rushOpen } = Storage
+  assert(isOpen(0) && !isOpen(1) && !rushOpen())
   saveStars(0, 2)
+  assert(rushOpen(), 'Yard Rush opens after the first job')
+  saveRush(9); saveRush(4)
+  assert.equal(loadRush(), 9, 'the best rush is kept')
+  data.set('tp:rush', 'lots')
+  assert.equal(loadRush(), 0)
   assert(isOpen(1) && !isOpen(2))
   saveStars(0, 1)
   assert.deepEqual(loadStars(), [2], 'the best result is kept')

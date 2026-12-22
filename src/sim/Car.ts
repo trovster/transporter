@@ -1,8 +1,7 @@
-import type { Path } from './Rig'
+import type { Deck, Path } from './Rig'
 import { CARS, place } from './Shapes'
 import type { CarSpec, CarType, Poly } from './Shapes'
 
-export type Deck = 'lower' | 'upper'
 /** Where a car waits, just short of the ramps (its front bumper, along the path). */
 export const FOOT = -3.6
 const CREEP = 2, ACCEL = 1.6, BRAKE = CREEP ** 2 / (2 * 0.3) // stops within 0.3 m
@@ -20,13 +19,21 @@ export class Car {
   s = FOOT
   v = 0
   dents = 0
+  /** It gets off at this stop. */
+  drop = false
+  /** It has been fully on a deck since it last left the ground. */
+  boarded = false
+  /** Its place in the yard, or -1 once somebody else may have it. */
+  bay = 0
+  /** Picks its colour. */
+  paint = 0
   constructor(type: CarType) { this.type = type; this.spec = CARS[type] }
 
   get tail() { return this.s - this.spec.length }
   get onRamps() { return this.deck !== null && this.tail < 0 }
   /** Fully on a deck. */
   get aboard() { return this.deck !== null && this.tail >= 0 }
-  reset() { this.deck = null; this.out = false; this.s = FOOT; this.v = 0 }
+  reset() { this.deck = null; this.out = false; this.s = FOOT; this.v = 0; this.boarded = false }
 
   accelerate(drive: number, dt: number) {
     const target = drive * CREEP, rate = drive && this.v * drive >= 0 ? ACCEL : BRAKE

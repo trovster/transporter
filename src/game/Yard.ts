@@ -5,6 +5,8 @@ import type { BufferGeometry, Material, Scene, WebGLRenderer } from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { Kit, PAINTS, parkedCar, Skin } from './Models'
 import { metres } from '../sim/Jobs'
+import type { Shift } from '../sim/Jobs'
+import { BAYS as PLACES } from '../sim/Rush'
 import type { CarType } from '../sim/Shapes'
 
 /** `sun` is where the light comes from: always the camera's side, so the flanks of the cars are lit. */
@@ -12,13 +14,14 @@ const SHIFTS = [
   { top: '#79b4e0', middle: '#b5dbf0', haze: '#e2eff4', floor: '#d3d8d8', sun: 0xfff3e0, power: 2.5, from: [-9, 20, 15], air: 0.95, clouds: 0.85 },
   { top: '#7f9fc0', middle: '#f2d3a8', haze: '#ffe2b8', floor: '#e3cfae', sun: 0xffd29a, power: 3.6, from: [-19, 11.5, 13], air: 0.85, clouds: 0.5 },
   { top: '#050a16', middle: '#0f1c33', haze: '#24364f', floor: '#4d5866', sun: 0xe4ecff, power: 2.3, from: [-7, 20, 13], air: 0.5, clouds: 0 },
+  { top: '#86a3cf', middle: '#f0cfc6', haze: '#fbe6da', floor: '#d6d2cc', sun: 0xffe0c4, power: 2.8, from: [-17, 12, 14], air: 0.85, clouds: 0.7 },
 ] as const
 
 const GANTRY = 19, POST = 3.3
 /** The floodlights stand on the grass strip in front of the fence. */
 const MASTS = [-36, -14, 8, 30], MAST_Z = -16.5
 /** One row on the far side of the lane, so the waiting cars show in the side view too. Noses point out towards the ramps. */
-const BAYS = Array.from({ length: 6 }, (_, i) => ({ x: -2.2 - i * 3.05, z: -7.4, heading: -1.1 }))
+const BAYS = Array.from({ length: PLACES }, (_, i) => ({ x: -2.2 - i * 3.05, z: -7.4, heading: -1.1 }))
 
 /** The same numbers every time, so the yard never changes. */
 function random(seed: number) {
@@ -276,8 +279,8 @@ export class Yard {
     })
   }
 
-  /** 0 Morning, 1 Afternoon, 2 Night. */
-  setShift(shift: 0 | 1 | 2) {
+  /** 0 Morning, 1 Afternoon, 2 Night, 3 Overtime, which starts at dawn. */
+  setShift(shift: Shift) {
     const look = SHIFTS[shift], { scene, sun } = this, night = shift === 2
     scene.background?.valueOf() instanceof CanvasTexture && (scene.background as CanvasTexture).dispose()
     scene.background = scene.environment = sky(look)
@@ -290,7 +293,7 @@ export class Yard {
     // Fits the shadow map to the transporter and the bays.
     const eye = sun.shadow.camera, bounds = new Box3(), corner = new Vector3()
     eye.position.copy(sun.position); eye.lookAt(0, 0, 0); eye.updateMatrixWorld()
-    for (const x of [-20, 20]) for (const y of [0, 5]) for (const z of [-13, 13]) bounds.expandByPoint(corner.set(x, y, z).applyMatrix4(eye.matrixWorldInverse))
+    for (const x of [-25, 20]) for (const y of [0, 5]) for (const z of [-13, 13]) bounds.expandByPoint(corner.set(x, y, z).applyMatrix4(eye.matrixWorldInverse))
     Object.assign(eye, { left: bounds.min.x, right: bounds.max.x, bottom: bounds.min.y, top: bounds.max.y, near: -bounds.max.z - 1, far: -bounds.min.z + 1 })
     eye.updateProjectionMatrix()
   }

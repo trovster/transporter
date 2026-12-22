@@ -2,7 +2,7 @@ import { BoxGeometry, BufferGeometry, Color, CylinderGeometry, DataTexture, Floa
   Matrix4, Mesh, MeshStandardMaterial, Object3D, SRGBColorSpace, Vector2, Vector3 } from 'three'
 import { mergeGeometries, toCreasedNormals } from 'three/addons/utils/BufferGeometryUtils.js'
 import { LEVERS, RIG } from '../sim/Rig'
-import type { Lever, Rig } from '../sim/Rig'
+import type { Kind, Lever, Rig } from '../sim/Rig'
 import { CARS } from '../sim/Shapes'
 import type { CarSpec, CarType, Poly, Vec } from '../sim/Shapes'
 
@@ -19,7 +19,7 @@ const SWATCHES = {
   gap: [0x101216, 1, 0], chrome: [0xd9dfe4, 0.22, 0.85], alloy: [0xc3cad1, 0.35, 0.5], plate: [0xf7f7f2, 0.5, 0], red: [0xc9211c, 0.4, 0],
   head: [0xe6eef2, 0.15, 0.1, 0xfff1c9], tail: [0xa3151a, 0.25, 0, 0xff1c10], amber: [0xe07a16, 0.25, 0, 0xff8400], reverse: [0xdfe3e6, 0.2, 0, 0xffffff],
   beacon: [0xf07a10, 0.2, 0, 0xff7a00], deck: [0x8d98a3, 0.55, 0.25], rail: [0x66717d, 0.5, 0.3], slot: [0x4a535d, 0.8, 0.1],
-  front: [YELLOW, 0.38, 0], rear: [YELLOW, 0.38, 0], lower: [YELLOW, 0.38, 0], ramps: [YELLOW, 0.38, 0], edge: [YELLOW, 0.5, 0],
+  front: [YELLOW, 0.38, 0], rear: [YELLOW, 0.38, 0], lower: [YELLOW, 0.38, 0], ramps: [YELLOW, 0.38, 0], extra: [YELLOW, 0.38, 0], edge: [YELLOW, 0.5, 0],
   // The yard.
   kerb: [0xb9bdbd, 0.95, 0], white: [0xf3f5f4, 0.8, 0], cone: [0xf0581c, 0.6, 0], wall: [0xdfe5e6, 0.8, 0], navy: [0x22456e, 0.6, 0],
   mast: [0x7f8a92, 0.6, 0.4], shed: [0x93a3ae, 0.9, 0], lamp: [0xf2f4f0, 0.3, 0, 0xfff4da], window: [0x2a3a49, 0.15, 0.2, 0xffc873],
@@ -497,8 +497,10 @@ export class CarModel {
 const WIDE = 1.25 // half the width of a deck
 const TRACK: Span = [0.44, 1.08]
 const RAM_Z = 1.34 // the rams stand outside the decks
-/** Where the upper deck's rams hold it, measured from its front end, and how far below its surface. */
-const FRONT_PIN = -0.42, REAR_PIN = -9.1, PIN_Y = -0.075
+/** Where the upper deck's rams hold it: the front one behind its front end and the rear one ahead of its rear edge, this far below its surface. */
+const FRONT_PIN = -0.42, REAR_PIN = 3.9, PIN_Y = -0.075
+/** Where the nose ram holds a headrack, ahead of its rear end. */
+const NOSE_PIN = 2.3
 /** The ramps fold a little past upright, leaning away from the load. */
 const UP = -1.46
 
@@ -511,8 +513,8 @@ function deck(kit: Kit, x0: number, x1: number, y = 0) {
   for (let x = x0 + 0.5; x < x1; x += 2) kit.faces('amber', [[x, y - 0.09, WIDE + 0.003], [x + 0.12, y - 0.09, WIDE + 0.003], [x + 0.12, y - 0.045, WIDE + 0.003], [x, y - 0.045, WIDE + 0.003]])
 }
 
-function cab(kit: Kit) {
-  const x0 = RIG.cab.x + 0.3, x1 = RIG.cab.x + RIG.cab.length, top = RIG.cab.height, axis = x1 - 1
+function cab(kit: Kit, { length, cab: top, joint }: Kind) {
+  const x0 = length + 0.3, x1 = length + RIG.cab, axis = x1 - 1
   const poly: Poly = [[x0, 0.42], [x1 - 0.12, 0.42], [x1, 0.56], [x1, 1.5], [x1 - 0.28, top - 0.24], [x1 - 0.55, top], [x0 + 0.14, top], [x0, top - 0.12]]
   const shell = new Shell({
     poly, levels: [0.62, 1.5], arches: [{ x: axis, y: 0.46, r: 0.56 }], xs: [x1 - 0.04, x1 - 0.1, x1 - 0.2, x1 - 0.34, x0 + 0.1],
@@ -547,6 +549,7 @@ function cab(kit: Kit) {
   // Mirrors, steps, horns and beacons.
   kit.boxes('trim', [x1 - 0.12, x1 + 0.02], [1.72, 2.24], [1.24, 1.42]).boxes('glass', [x1 - 0.126, x1 - 0.12], [1.76, 2.2], [1.26, 1.4]).boxes('trim', [x1 - 0.1, x1 - 0.04], [2.12, 2.17], [1.05, 1.28])
   kit.boxes('trim', [x0 + 0.02, x0 + 0.42], [0.3, 0.36], [0.95, 1.2]).boxes('trim', [x0 + 0.06, x0 + 0.38], [0.6, 0.64], [1.15, 1.24])
+  if (joint && joint.at > length) return // no room for these under a headrack
   kit.rods('chrome', 0.03, [x1 - 1.1, top + 0.05, 0.42], [x1 - 0.62, top + 0.05, 0.42]).rods('chrome', 0.07, [x1 - 0.64, top + 0.05, 0.42], [x1 - 0.6, top + 0.05, 0.42])
   kit.box('trim', [x0 + 0.42, x0 + 0.66], [top - 0.01, top + 0.04], [-0.95, 0.95])
   for (const z of [-0.78, 0.78]) kit.rod('beacon', 0.1, [x0 + 0.54, top + 0.04, z], [x0 + 0.54, top + 0.2, z], 14, 0.075)
@@ -554,43 +557,49 @@ function cab(kit: Kit) {
 
 const DECK_WHEEL = 0.33, CAB_WHEEL = 0.46
 /** The axles: three under the back of the front section, two driven, and one that steers. */
-const AXLES = [7.2, 7.98, 8.76, 11.36, 12.14, RIG.cab.x + RIG.cab.length - 1]
+const axles = (length: number) => [7.2, 7.98, 8.76, length - 1.64, length - 0.86, length + RIG.cab - 1]
 interface Ram { body: Mesh; rod: Mesh }
 
 export class TransporterModel {
+  readonly kind: Kind
   readonly root = new Group()
   private skin = new Skin({ paint: 0xd92b2b })
   private lowerDeck = new Group()
-  private upperDeck = new Group()
+  /** The upper deck's sections, from the rear. */
+  private sections: Group[] = []
   private ramps = new Group()
-  private rams: Record<Lever, Ram>
+  private rams: Partial<Record<Lever, Ram>>
   private wheels: InstancedMesh
-  private glow: Record<Lever, number> = { front: 0, rear: 0, lower: 0, ramps: 0 }
+  private glow: Record<Lever, number> = { front: 0, rear: 0, lower: 0, ramps: 0, extra: 0 }
   private turned = 0
   private clock = 0
   private flashing = false
 
-  constructor() {
-    const { hinge, length, floor, thick, ramp } = RIG
+  constructor(kind: Kind) {
+    this.kind = kind
+    const { hinge, floor, thick, ramp } = RIG, { length, joint } = kind, back = length - 13 // how much further forward the cab end is than usual
     this.lowerDeck.position.set(hinge, floor, 0)
-    this.root.add(this.lowerDeck, this.upperDeck, this.ramps)
+    this.root.add(this.lowerDeck, this.ramps)
 
     // The chassis, the fixed front of the lower deck and the cab.
     const kit = new Kit()
     deck(kit, hinge, length, floor)
     kit.boxes('trim', [hinge + 0.15, length + 0.5], [0.4, 0.655], [0.32, 0.44])
-    for (const x of [6.6, 9.6, 10.7, 12.8]) kit.box('trim', [x - 0.05, x + 0.05], [0.45, 0.62], [-1.1, 1.1])
-    kit.boxes('trim', [6.72, 9.2], [0.685, 0.71], [0.78, 1.2]).boxes('trim', [10.92, 12.6], [0.685, 0.71], [0.78, 1.2]) // mudguards
-    kit.boxes('rubber', [6.71, 6.74], [0.2, 0.7], [0.78, 1.2]).boxes('rubber', [10.9, 10.93], [0.2, 0.7], [0.78, 1.2]).boxes('white', [6.7, 6.712], [0.24, 0.3], [0.8, 1.18])
+    for (const x of [6.6, 9.6, 10.7 + back, 12.8 + back]) kit.box('trim', [x - 0.05, x + 0.05], [0.45, 0.62], [-1.1, 1.1])
+    kit.boxes('trim', [6.72, 9.2], [0.685, 0.71], [0.78, 1.2]).boxes('trim', [10.92 + back, 12.6 + back], [0.685, 0.71], [0.78, 1.2]) // mudguards
+    kit.boxes('rubber', [6.71, 6.74], [0.2, 0.7], [0.78, 1.2]).boxes('rubber', [10.9 + back, 10.93 + back], [0.2, 0.7], [0.78, 1.2]).boxes('white', [6.7, 6.712], [0.24, 0.3], [0.8, 1.18])
     kit.boxes('paint', [9.38, 9.98], [0.22, 0.66], [0.8, 1.2]).boxes('trim', [9.42, 9.94], [0.42, 0.44], [1.2, 1.206]).boxes('chrome', [9.62, 9.74], [0.36, 0.39], [1.2, 1.215]) // lockers
     kit.rods('alloy', 0.215, [10.08, 0.44, 0.985], [10.78, 0.44, 0.985], 18)
     for (const x of [10.2, 10.6]) kit.rods('trim', 0.222, [x, 0.44, 0.985], [x + 0.05, 0.44, 0.985], 18)
-    kit.boxes('trim', [6.2, 6.42], [0.36, 0.58], [0.4, RAM_Z + 0.06]).boxes('trim', [12.66, 12.88], [0.16, 0.36], [0.4, RAM_Z + 0.06]).boxes('trim', [12.7, 12.84], [0.3, 0.5], [0.4, 0.6])
+    if (back) kit.boxes('paint', [11, 12.5], [0.24, 0.66], [0.8, 1.2]).boxes('trim', [11.04, 12.46], [0.44, 0.46], [1.2, 1.206]).boxes('chrome', [11.68, 11.82], [0.38, 0.41], [1.2, 1.215])
+    kit.boxes('trim', [6.2, 6.42], [0.36, 0.58], [0.4, RAM_Z + 0.06]).boxes('trim', [12.66 + back, 12.88 + back], [0.16, 0.36], [0.4, RAM_Z + 0.06]).boxes('trim', [12.7 + back, 12.84 + back], [0.3, 0.5], [0.4, 0.6])
     // The headboard: the front stop on the lower deck, and the posts behind the cab.
-    kit.boxes('rail', [length + 0.07, length + 0.19], [0.5, RIG.cab.height], [1.02, 1.14]).box('rail', [length + 0.07, length + 0.19], [RIG.cab.height - 0.1, RIG.cab.height], [-1.02, 1.02])
+    kit.boxes('rail', [length + 0.07, length + 0.19], [0.5, kind.cab], [1.02, 1.14]).box('rail', [length + 0.07, length + 0.19], [kind.cab - 0.1, kind.cab], [-1.02, 1.02])
     kit.box('rail', [length, length + 0.07], [floor - 0.1, floor + 0.32], [-1.1, 1.1]).box('red', [length - 0.004, length], [floor + 0.18, floor + 0.28], [-1, 1])
-    kit.rod('chrome', 0.055, [length + 0.2, 0.7, -0.75], [length + 0.2, RIG.cab.height + 0.06, -0.75], 12)
-    cab(kit)
+    kit.rod('chrome', 0.055, [length + 0.2, 0.7, -0.75], [length + 0.2, kind.cab + (back ? -0.1 : 0.06), -0.75], 12)
+    // The feet of the second pair of upper rams: beside the hinge, or on the posts behind the cab.
+    if (joint) back ? kit.boxes('trim', [length + 0.06, length + 0.3], [1.72, 1.94], [1.02, RAM_Z + 0.06]) : kit.boxes('trim', [6.82, 7.02], [0.42, 0.6], [1.1, RAM_Z + 0.06])
+    cab(kit, kind)
     this.mesh(this.root, kit)
 
     // The hinged rear of the lower deck, seen from its hinge.
@@ -603,13 +612,19 @@ export class TransporterModel {
     rear.rods('rail', 0.04, [-hinge + 0.95, -0.07, WIDE], [-hinge + 0.95, -0.07, RAM_Z + 0.06]).boxes('rail', [-hinge + 1.36, -hinge + 1.5], [-0.12, -0.02], [WIDE - 0.02, RAM_Z])
     this.mesh(this.lowerDeck, rear)
 
-    // The upper deck, seen from its front end.
-    const upper = new Kit()
-    deck(upper, -length, 0)
-    upper.box('rail', [0, 0.06], [-0.1, 0.32], [-1.1, 1.1]).box('red', [-0.004, 0], [0.18, 0.28], [-1, 1])
-    upper.faces('tail', [[-length - 0.004, -0.13, 1.1], [-length - 0.004, -0.13, 1.24], [-length - 0.004, -0.02, 1.24], [-length - 0.004, -0.02, 1.1]])
-    for (const x of [FRONT_PIN, REAR_PIN]) upper.rods('rail', 0.05, [x, PIN_Y, 1.1], [x, PIN_Y, RAM_Z + 0.08])
-    this.mesh(this.upperDeck, upper)
+    // The upper deck's sections, each seen from its front end.
+    const ends = [0, ...(joint ? [joint.at] : []), length].sort((a, b) => a - b)
+    ends.slice(1).forEach((end, i) => {
+      const upper = new Kit(), run = end - ends[i], group = new Group(), pins = [i === 0 && REAR_PIN - end, end === length && FRONT_PIN, end === joint?.at && (back ? NOSE_PIN - run : -0.1)]
+      deck(upper, -run, 0)
+      if (i === ends.length - 2) upper.box('rail', [0, 0.06], [-0.1, 0.32], [-1.1, 1.1]).box('red', [-0.004, 0], [0.18, 0.28], [-1, 1])
+      else upper.rod('rail', 0.07, [0, -0.07, -WIDE - 0.02], [0, -0.07, WIDE + 0.02], 12) // the hinge
+      if (!i) upper.faces('tail', [[-run - 0.004, -0.13, 1.1], [-run - 0.004, -0.13, 1.24], [-run - 0.004, -0.02, 1.24], [-run - 0.004, -0.02, 1.1]])
+      for (const x of pins) if (x !== false) upper.rods('rail', 0.05, [x, PIN_Y, 1.1], [x, PIN_Y, RAM_Z + 0.08])
+      this.mesh(group, upper)
+      this.root.add(group)
+      this.sections.push(group)
+    })
 
     // The tail ramps, which taper to nothing at the foot.
     const tail = new Kit(), wedge = (swatch: Swatch, z: Span, top: number, deep: number) => {
@@ -628,7 +643,8 @@ export class TransporterModel {
     this.mesh(this.ramps, tail)
 
     this.rams = { front: this.ram('front', 0.085, 1.42), rear: this.ram('rear', 0.085, 2.05), lower: this.ram('lower', 0.065, 0.46, true), ramps: this.ram('ramps', 0.055, 1.05) }
-    this.wheels = new InstancedMesh(axle(DECK_WHEEL, 0.36, 1.2, 0, 'alloy'), this.skin.material, AXLES.length)
+    if (joint) this.rams.extra = this.ram('extra', 0.075, back ? 1.35 : 0.62)
+    this.wheels = new InstancedMesh(axle(DECK_WHEEL, 0.36, 1.2, 0, 'alloy'), this.skin.material, axles(length).length)
     this.wheels.castShadow = this.wheels.receiveShadow = true
     this.wheels.frustumCulled = false
     this.root.add(this.wheels)
@@ -650,24 +666,31 @@ export class TransporterModel {
     return { body: this.mesh(this.root, body), rod: this.mesh(this.root, rod) }
   }
   private aim(lever: Lever, [ax, ay]: Vec, [bx, by]: Vec) {
-    const { body, rod } = this.rams[lever]
+    const { body, rod } = this.rams[lever]!
     for (const m of [body, rod]) { m.position.set(ax, ay, 0); m.rotation.z = Math.atan2(by - ay, bx - ax) - Math.PI / 2 }
     rod.scale.y = Math.hypot(bx - ax, by - ay)
   }
 
   update(rig: Rig, glow: ReadonlySet<Lever>, dt: number) {
-    const { hinge, length, floor, thick, ramp } = RIG, from = (x: number, y: number, a: number, u: number, v: number): Vec => [x + u * Math.cos(a) - v * Math.sin(a), y + u * Math.sin(a) + v * Math.cos(a)]
-    const low = Math.asin((floor - rig.lower) / hinge), high = Math.asin((rig.front - rig.rear) / length)
+    const { hinge, floor, thick, ramp } = RIG, { length, joint } = this.kind, { upper } = rig, from = (x: number, y: number, a: number, u: number, v: number): Vec => [x + u * Math.cos(a) - v * Math.sin(a), y + u * Math.sin(a) + v * Math.cos(a)]
+    const low = Math.asin((floor - rig.lower) / hinge)
     this.lowerDeck.rotation.z = low
-    this.upperDeck.position.set(length, rig.front, 0); this.upperDeck.rotation.z = high
+    this.sections.forEach((group, i) => {
+      const [ax, ay] = upper[i], [bx, by] = upper[i + 1]
+      group.position.set(bx, by, 0); group.rotation.z = Math.atan2(by - ay, bx - ax)
+    })
+    /** A point on a section, from its front end. */
+    const on = (section: number, u: number) => from(...upper[section + 1], this.sections[section].rotation.z, u, PIN_Y)
+    const back = joint && joint.at > length, first = joint && !back ? joint.at : length
 
     // As the upper deck comes down to dock, the ramps' hinge moves over to its edge, so they lead exactly where the sim's path does.
-    const t = Math.max(0, 1 - (rig.rear - rig.lower - thick) / 0.25), [lx, ly] = rig.lowerRear, [ux, uy] = rig.upperRear
+    const t = Math.max(0, 1 - (rig.rear - rig.lower - thick) / 0.25), [lx, ly] = rig.lowerRear, [ux, uy] = upper[0]
     const x = lx + (ux - lx) * t, y = ly + (uy - ly) * t, down = Math.asin(y / ramp), angle = down + (UP - down) * rig.ramps
     this.ramps.position.set(x, y, 0); this.ramps.rotation.z = angle
 
-    this.aim('front', [length - 0.23, 0.26], from(length, rig.front, high, FRONT_PIN, PIN_Y))
-    this.aim('rear', [hinge + 0.31, 0.47], from(length, rig.front, high, REAR_PIN, PIN_Y))
+    this.aim('front', [length - 0.23, 0.26], on(joint && !back ? 1 : 0, FRONT_PIN))
+    this.aim('rear', [hinge + 0.31, 0.47], on(0, REAR_PIN - first))
+    if (joint) back ? this.aim('extra', [length + 0.18, 1.84], on(1, NOSE_PIN - joint.at + length)) : this.aim('extra', [6.92, 0.5], on(0, -0.1))
     this.aim('ramps', from(hinge, floor, low, 0.95 - hinge, -0.07), from(x, y, angle, -0.9, -0.045))
     // The lower deck's jacks stand on the ground, and lift clear of it to drive away.
     const jack = from(hinge, floor, low, 1.43 - hinge, 0.26)
@@ -682,8 +705,8 @@ export class TransporterModel {
   }
   roll(distance: number) {
     this.turned -= distance
-    AXLES.forEach((x, i) => {
-      const r = i === AXLES.length - 1 ? CAB_WHEEL : DECK_WHEEL, k = r / DECK_WHEEL
+    axles(this.kind.length).forEach((x, i, all) => {
+      const r = i === all.length - 1 ? CAB_WHEEL : DECK_WHEEL, k = r / DECK_WHEEL
       this.wheels.setMatrixAt(i, spin.makeRotationZ(this.turned / r % (Math.PI * 2)).scale(size.set(k, k, 1)).setPosition(x, r, 0))
     })
     this.wheels.instanceMatrix.needsUpdate = true

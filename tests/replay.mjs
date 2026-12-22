@@ -1,6 +1,6 @@
 /** Plays a job's recorded solution through the sim, using only the controls a player has. */
 const idle = { drive: 0, levers: {} }
-const BRAKE = 6.6
+const BRAKE = 6.6, FOOT = -3.6
 
 export function replay(load, solution, STEP) {
   const run = (controls, done, what) => {
@@ -17,8 +17,12 @@ export function replay(load, solution, STEP) {
     }
     const car = load.cars[what]
     if (!load.select(car)) throw new Error(`car ${what} can't be selected`)
+    if (value === 'off') {
+      run(() => ({ ...idle, drive: -1 }), () => !car.deck && car.s <= FOOT, `car ${what} off`)
+      continue
+    }
     const deck = load.rig.docked ? 'upper' : 'lower'
-    const target = Math.min(13, ...load.cars.filter(c => c !== car && c.deck === deck).map(c => c.tail)) - value
+    const target = Math.min(load.rig.stop(deck), ...load.cars.filter(c => c !== car && c.deck === deck).map(c => c.tail)) - value
     const slow = () => car.v ** 2 / (2 * BRAKE) + car.v / 60
     // Creep up, then tap gently over the last few centimetres.
     run(() => ({ ...idle, drive: car.s + slow() < target - 0.01 && (target - car.s > 0.4 || car.v < 0.3) ? 1 : 0 }), () => car.s >= target - 0.03 && !car.v, `car ${what} to ${value} m`)
