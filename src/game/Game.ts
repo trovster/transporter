@@ -1,12 +1,11 @@
 import { CubicBezierCurve3, ConeGeometry, Mesh, MeshBasicMaterial, Raycaster, Scene, Vector2, Vector3, WebGLRenderer } from 'three'
 import { FOOT } from '../sim/Car'
 import type { Car } from '../sim/Car'
-import { JOBS, shiftOf } from '../sim/Jobs'
+import { JOBS, shiftOf, titleLoad } from '../sim/Jobs'
 import { Load, STEP } from '../sim/Load'
 import type { Events } from '../sim/Load'
 import { RIG, START } from '../sim/Rig'
 import type { Lever } from '../sim/Rig'
-import type { CarType } from '../sim/Shapes'
 import { YardCamera } from './Camera'
 import { Input } from './Input'
 import { CarModel, PAINTS, TransporterModel } from './Models'
@@ -112,15 +111,7 @@ export class Game {
     this.state = 'title'; this.view.side = false
     this.job = this.nextJob
     this.yard.setShift(shiftOf(this.job))
-    this.load = new Load(['sports', 'hatch', 'suv', 'pickup', 'city', 'saloon'] satisfies CarType[], 4.6)
-    this.load.rig.set({ front: 3.05, rear: 2.55, lower: 0.5, ramps: 1 })
-    const ends = { upper: RIG.length, lower: RIG.length }
-    this.load.cars.forEach((car, i) => {
-      const deck = i < 3 ? 'upper' : 'lower'
-      if (ends[deck] - car.spec.length < 0) return
-      Object.assign(car, { deck, out: true, s: ends[deck] })
-      ends[deck] -= car.spec.length + 0.12
-    })
+    this.load = titleLoad()
     this.addCars(this.load)
     this.prepare(this.job)
     this.offset = 0

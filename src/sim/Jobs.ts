@@ -1,3 +1,5 @@
+import { Load } from './Load'
+import { RIG } from './Rig'
 import type { Lever } from './Rig'
 import type { CarType } from './Shapes'
 
@@ -82,3 +84,15 @@ export const JOBS: readonly Job[] = [
     solution: [['lower', 0.25], ['front', 2], ['rear', 0], [1, 0.05], [0, 0.1], [4, 0.1], ['rear', 3.2], ['front', 3.2], [3, 0.05], [2, 0.1], [5, 0.1], ['front', 2.81], ['rear', 2.02], ['ramps', 1]],
   },
 ]
+
+/** What the title screen's transporter carries, ready to leave. Every car has to fit: one left off would stand in a bay with the next job's cars. */
+export function titleLoad() {
+  const load = new Load(['sports', 'hatch', 'city', 'pickup', 'saloon'], 4.6), ends = { upper: RIG.length, lower: RIG.length }
+  load.rig.set({ front: 3.05, rear: 2.55, lower: 0.5, ramps: 1 })
+  load.cars.forEach((car, i) => {
+    const deck = i < 3 ? 'upper' : 'lower'
+    Object.assign(car, { deck, out: true, s: ends[deck] })
+    ends[deck] -= car.spec.length + 0.12
+  })
+  return load
+}

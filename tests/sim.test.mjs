@@ -3,7 +3,7 @@ import { after, test } from 'node:test'
 import { modules } from './harness.mjs'
 import { replay } from './replay.mjs'
 
-const { server, result: [{ overlaps, place, CARS }, { RIG, RANGE, LEVERS }, { BUMP, FOOT }, { Load, STEP }, { JOBS, shiftOf }, Storage] } =
+const { server, result: [{ overlaps, place, CARS }, { RIG, RANGE, LEVERS }, { BUMP, FOOT }, { Load, STEP }, { JOBS, shiftOf, titleLoad }, Storage] } =
   await modules(['sim/Shapes', 'sim/Rig', 'sim/Car', 'sim/Load', 'sim/Jobs', 'game/Storage'])
 after(() => server.close())
 
@@ -219,6 +219,13 @@ test('jobs: twelve in three shifts, and each shift is lower than the last', () =
   assert.equal(JOBS.length, 12)
   const limits = [0, 1, 2].map(s => JOBS.filter((_, i) => shiftOf(i) === s).map(j => j.limit))
   assert(Math.min(...limits[0]) > Math.max(...limits[1]) && Math.min(...limits[1]) > Math.max(...limits[2]))
+})
+
+test('title: every car on the transporter fits, so none is left in the bays', () => {
+  const load = titleLoad()
+  for (const car of load.cars) assert(car.out && car.s >= car.spec.length, `the ${car.type} hangs off the back`)
+  assert.equal(load.problem, null)
+  assert.equal(load.pressed(), false, 'nothing touches')
 })
 
 test('progress: finishing a job opens the next, and bad saved data starts fresh', () => {
