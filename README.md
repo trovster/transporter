@@ -4,6 +4,10 @@
 
 > **Get every car on board.**
 
+[![Play Transporter](play-the-game.svg)](https://transporter.games.trovster.com)
+<br>
+[Find out more](https://games.trovster.com/transporter/)
+
 Load cars onto a two-deck 3D car transporter, then send it on its way. Raise, lower and tilt the hydraulic decks, wave each car up the ramps, and fit the whole load under the height limit. There are 18 jobs in four shifts, and each finished job opens the next.
 
 A job can be sent once every car is on board, the ramps are folded and the load is under the limit. That earns three stars, minus one for any bumps and one for using **Unload**.
